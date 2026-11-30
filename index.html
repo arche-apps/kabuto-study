@@ -90,10 +90,20 @@ h2{font-size:22px;margin:0 0 8px;line-height:1.3}h3{font-size:18px;margin:0 0 6p
 .pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:440px;margin:16px auto 0}
 .pad button{min-height:56px;border-radius:14px;background:var(--soft);font-size:24px;font-weight:700;border:2px solid var(--line)}
 .pad button.w{font-size:16px}
-.hs{display:inline-grid;gap:4px;margin:6px auto;font-size:clamp(30px,7vw,44px);font-weight:900}
+.hs{display:inline-grid;gap:4px;margin:6px auto;font-size:clamp(30px,7vw,44px);font-weight:900;line-height:1}
+.hs button{line-height:1}
+.hs.ax{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.25em;margin:18px 0}
+.hs.ax .box{height:1.35em;display:inline-flex;align-items:center;justify-content:center}
 .hs .r{display:flex;justify-content:flex-end;gap:4px}
 .hs .c{width:1.15em;height:1.35em;display:grid;place-items:center}
-.hs .ln{border-top:4px solid var(--ink)}
+.hs .ln{border-top:4px solid var(--ink);margin:2px 0 4px}
+.hs .c.ov{border-top:4px solid var(--ink)}
+.hs .r.smr .c{height:.75em}.hs .r.mid .c{height:1.05em}
+.hs .c.sm{padding:1px}
+.hs .memo{width:100%;height:100%;border:2px dashed var(--line);border-radius:6px;font-size:.5em;font-weight:700;color:var(--ng);display:grid;place-items:center;padding:0}
+.hs .r.mid .memo{font-size:.62em;color:var(--sub)}
+.hs .memo.on{border-color:var(--coin);border-style:solid;background:color-mix(in srgb,var(--coin) 20%,transparent)}
+.hs button.c.box{padding:0;font-weight:900}
 .hs .box{border:3px solid var(--line);border-radius:10px;background:var(--soft)}
 .hs .box.on{border-color:var(--coin)}
 .hs .box.ok{border-color:var(--ok);color:var(--ok)}.hs .box.ng{border-color:var(--ng);color:var(--ng)}
@@ -462,7 +472,7 @@ function startQ(kind,id){const tp=topic(kind,id);if(!tp)return;$('#tabs').hidden
  if(kind==='kanji')Q={...base,items:shuf(KB[id]).slice(0,10).map(q=>({...q}))};
  if(kind==='masu'){const op={ma:'+',ms:'−',mx:'×'}[id];const n9=[1,2,3,4,5,6,7,8,9],n8=[2,3,4,5,6,7,8,9];
   const rs=shuf(op==='−'?[10,11,12,13,14,15,16,17,18]:op==='×'?n8:n9).slice(0,5),cs=shuf(op==='×'?n8:n9).slice(0,5);Q={...base,op,rs,cs,v:Array(25).fill(''),sel:0,done:false,t0:Date.now()}}
- if(kind==='hissan')Q={...base,items:Array.from({length:5},()=>genH(id))};
+ if(kind==='hissan')Q={...base,items:Array.from({length:5},()=>prepH(genH(id),id))};
  if(kind==='anzan')Q={...base,items:Array.from({length:10},()=>genA(id))};
  Q.lock=false;Q.units=0;drawQ()}
 function genA(id){if(id==='amushi'){const b=R(2,9),q=R(1,9),rm=R(1,b-1),vals=[b*q+rm,b,q,rm],pos=pick([0,0,1,1,2,3]);return{t:'÷',mushi:pos,vals,ans:vals[pos],rem:null,in:['',''],f:0,mental:1}}
@@ -492,24 +502,38 @@ function drawQ(){const v=$('#view');
   v.innerHTML=frame(`マス計算・${Q.name}`,filled,25,`<div class="qcard"><p class="muted center">左の数 ${op} 上の数。マスをタップして入れよう</p>${h}</table>
   ${Q.done?`<div class="fb"><span class="${Q.ok===25?'y':''}">${Q.ok}/25 せいかい！ タイム ${Q.time}びょう</span><button class="btn" data-a="finish">けっかを見る</button></div>`
   :`<div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button class="w" data-k="bs">けす</button><button class="w" data-k="nx" style="grid-column:span 2">つぎのマス</button><button class="w" data-a="mcheck" style="grid-column:span 2;background:var(--forest);color:#fff" ${filled<25?'disabled':''}>こたえあわせ</button></div>`}</div>`)}
- if(Q.kind==='anzan'){const p=Q.items[Q.i],st=p.st||'';const bx=(f,w)=>`<button data-f="${f}" class="c box ${p.f===f&&!st?'on':''} ${st}" style="width:${w}em;display:inline-grid;place-items:center;vertical-align:middle">${p.in[f]}</button>`;
+ if(Q.kind==='anzan'){const p=Q.items[Q.i],st=p.st||'';const bx=(f,w)=>`<button data-f="${f}" class="c box ${p.f===f&&!st?'on':''} ${st}" style="width:${w}em">${p.in[f]}</button>`;
   v.innerHTML=frame(`あんざん・${Q.name}`,Q.i,Q.items.length,`<div class="qcard center"><div>${p.re?'<b style="color:var(--ng)">もう一回！</b> ':''}<span class="muted">${Q.i+1}問目　${p.mushi!==undefined?'□にあてはまる数を 頭で計算しよう':'頭で計算しよう'}</span></div>
-  <div class="hs" style="display:block;margin:18px 0">${p.mushi!==undefined?p.vals.map((x,j)=>j===p.mushi?bx(0,j===3?1.6:2.4):x).reduce((acc,x,j)=>acc+(j===1?' ÷ ':j===2?' = ':j===3?' <span style="font-size:.6em">あまり</span> ':'')+x,''):`${p.a} ${p.t} ${p.b} = ${bx(0,2.4)}`}${p.rem!==null?` <span style="font-size:.6em">あまり</span> ${bx(1,1.4)}`:''}</div>
+  <div class="hs ax">${p.mushi!==undefined?p.vals.map((x,j)=>j===p.mushi?bx(0,j===3?1.6:2.4):x).reduce((acc,x,j)=>acc+(j===1?' ÷ ':j===2?' = ':j===3?' <span style="font-size:.6em">あまり</span> ':'')+x,''):`${p.a} ${p.t} ${p.b} = ${bx(0,2.4)}`}${p.rem!==null?` <span style="font-size:.6em">あまり</span> ${bx(1,1.4)}`:''}</div>
   <div class="fb" id="fb" style="justify-content:center"></div>
   <div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button class="w" data-k="bs">けす</button>${p.rem!==null?'<button class="w" data-k="sw" style="grid-column:span 2">こたえ ⇄ あまり</button>':''}<button class="w" data-a="hcheck" style="grid-column:span ${p.rem!==null?2:4};background:var(--forest);color:#fff">こたえあわせ</button></div></div>`)}
  if(Q.kind==='hissan'){const p=Q.items[Q.i];
-  v.innerHTML=frame(`筆算・${Q.name}`,Q.i,Q.items.length,`<div class="qcard center"><div>${p.re?'<b style="color:var(--ng)">もう一回！</b> ':''}<span class="muted">${Q.i+1}問目　筆算で とこう</span></div>${hsHTML(p)}
+  v.innerHTML=frame(`筆算・${Q.name}`,Q.i,Q.items.length,`<div class="qcard center"><div>${p.re?'<b style="color:var(--ng)">もう一回！</b> ':''}<span class="muted">${Q.i+1}問目　マスをタップして入れよう。点線の小さいマスは くり上がりや メモ用</span></div>${hsHTML(p)}
   <div class="fb" id="fb" style="justify-content:center"></div>
-  <div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button class="w" data-k="bs">けす</button>${p.t==='÷'?'<button class="w" data-k="sw" style="grid-column:span 2">しょう ⇄ あまり</button>':''}<button class="w" data-a="hcheck" style="grid-column:span ${p.t==='÷'?2:4};background:var(--forest);color:#fff">こたえあわせ</button></div></div>`)}}
+  <div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button class="w" data-k="bs">けす</button><button class="w" data-a="hcheck" style="grid-column:span 4;background:var(--forest);color:#fff">こたえあわせ</button></div></div>`)}}
 const mAns=(r,c)=>Q.op==='+'?r+c:Q.op==='−'?r-c:r*c;
 function cells(str,n,cls){const s=String(str);return Array.from({length:n},(_,i)=>`<span class="c ${cls||''}">${s[i-(n-s.length)]??''}</span>`).join('')}
-function boxes(val,n,on,st){const s=val.slice(-n);return `<button class="f" data-f="${on.f}" aria-label="こたえ">${Array.from({length:n},(_,i)=>`<span class="c box ${on.on?'on':''} ${st||''}">${s[i-(n-s.length)]??''}</span>`).join('')}</button>`}
+const L=n=>String(n).length,DG=n=>String(n).split('');
+function prepH(p,id){const al=L(p.ans);p.id=id;p.c={};p.st='';
+ if(p.t!=='÷'){p.c.carry=[];p.c.ans=Array(al).fill('');let W=Math.max(L(p.a),L(p.b)+1,al);
+  if(p.t==='×'&&p.b>=10){p.p1=p.a*(p.b%10);p.p2=p.a*Math.floor(p.b/10);p.c.p1=Array(L(p.p1)).fill('');p.c.p2=Array(L(p.p2)).fill('');W=Math.max(W,L(p.p1),L(p.p2)+1)}
+  p.W=W;p.c.carry=Array(W).fill('');p.sel={g:'ans',i:al-1}}
+ else{const dl=L(p.a);p.c.q=Array(L(p.ans)).fill('');p.c.r=Array(L(p.b)).fill('');p.mrows=dl>=3?4:2;for(let k=0;k<p.mrows;k++)p.c['m'+k]=Array(dl).fill('');p.sel={g:'q',i:0}}
+ return p}
 function hsHTML(p){const st=p.st||'';
- if(p.t!=='÷'){const al=String(p.ans).length,W=Math.max(String(p.a).length,String(p.b).length+1,al);
-  return `<div class="hs"><div class="r">${cells(p.a,W)}</div><div class="r"><span class="c">${p.t}</span>${cells(p.b,W-1)}</div><div class="r ln" style="padding-top:6px">${boxes(p.in[0],al,{f:0,on:!st},st)}</div></div>`}
- const ql=String(p.ans).length,dl=String(p.a).length,bl=String(p.b).length;
- return `<div class="hs"><div class="r">${boxes(p.in[0],ql,{f:0,on:p.f===0&&!st},st)}</div><div class="r">${cells(p.b,bl)}<span class="c" style="width:.6em">)</span><span class="r ov">${cells(p.a,dl)}</span></div>
- <div class="r" style="font-size:.6em;align-items:center;gap:10px;margin-top:8px">あまり ${boxes(p.in[1],bl,{f:1,on:p.f===1&&!st},st)}</div></div>`}
+ const T=t=>`<span class="c">${t}</span>`,E='<span class="c"></span>';
+ const B=(g,i,big)=>{const on=!st&&p.sel.g===g&&p.sel.i===i;const v=esc(p.c[g][i]);
+  return big?`<button class="c box ${on?'on':''} ${st&&(g==='ans'||g==='q'||g==='r')?st:''}" data-g="${g}" data-i="${i}" aria-label="こたえのマス">${v}</button>`
+   :`<span class="c sm"><button class="memo ${on?'on':''}" data-g="${g}" data-i="${i}" aria-label="メモのマス">${v}</button></span>`};
+ const row=(arr,W,cls)=>`<div class="r ${cls||''}">${Array(Math.max(0,W-arr.length)).fill(E).join('')}${arr.join('')}</div>`;
+ if(p.t!=='÷'){const W=p.W;let h=row(p.c.carry.map((_,i)=>B('carry',i)),W,'smr')+row(DG(p.a).map(T),W)+`<div class="r">${T(p.t)}${Array(W-1-L(p.b)).fill(E).join('')}${DG(p.b).map(T).join('')}</div><div class="ln"></div>`;
+  if(p.c.p1)h+=row(p.c.p1.map((_,i)=>B('p1',i)),W,'mid')+row(p.c.p2.map((_,i)=>B('p2',i)).concat([E]),W,'mid')+'<div class="ln"></div>';
+  return `<div class="hs">${h}${row(p.c.ans.map((_,i)=>B('ans',i,1)),W)}</div>`}
+ const dl=L(p.a),bl=L(p.b),Wd=bl+1+dl;
+ let h=row(p.c.q.map((_,i)=>B('q',i,1)),Wd)+`<div class="r">${DG(p.b).map(T).join('')}<span class="c">)</span>${DG(p.a).map(x=>`<span class="c ov">${x}</span>`).join('')}</div>`;
+ for(let k=0;k<p.mrows;k++)h+=row(p.c['m'+k].map((_,i)=>B('m'+k,i)),Wd,'mid');
+ return `<div class="hs">${h}<div class="r" style="justify-content:center;align-items:center;gap:8px;margin-top:8px"><span style="font-size:.6em">あまり</span>${p.c.r.map((_,i)=>B('r',i,1)).join('')}</div></div>`}
+function readH(arr){const s=arr.map(x=>x===''?' ':x).join('').trim();return s===''||s.includes(' ')?null:+s}
 
 function answerK(j){if(Q.lock)return;Q.lock=true;const it=Q.items[Q.i],ok=it.o[j]===it.a;
  document.querySelectorAll('.choices button').forEach((b,k)=>{if(it.o[k]===it.a)b.classList.add('ok');else if(k===j)b.classList.add('ng')});
@@ -518,12 +542,15 @@ function answerK(j){if(Q.lock)return;Q.lock=true;const it=Q.items[Q.i],ok=it.o[j
 function key(k){
  if(Q.kind==='masu'&&!Q.done){if(k==='bs')Q.v[Q.sel]=Q.v[Q.sel].slice(0,-1);else if(k==='nx')Q.sel=(Q.sel+1)%25;else if(Q.v[Q.sel].length<2){Q.v[Q.sel]+=k;if(Q.v[Q.sel].length===2)nextEmpty()}drawQ()}
  if(Q.kind==='anzan'){const p=Q.items[Q.i];if(p.st)return;if(k==='bs')p.in[p.f]=p.in[p.f].slice(0,-1);else if(k==='sw')p.f=1-p.f;else if(p.in[p.f].length<(p.f?1:3))p.in[p.f]+=k;drawQ()}
- if(Q.kind==='hissan'){const p=Q.items[Q.i];if(p.st)return;const max=p.f===0?String(p.ans).length:String(p.b).length;
-  if(k==='bs')p.in[p.f]=p.in[p.f].slice(1);else if(k==='sw')p.f=1-p.f;else if(p.in[p.f].length<max){p.in[p.f]=k+p.in[p.f];if(p.t==='÷'&&p.f===0&&p.in[0].length===max)p.f=1}drawQ()}}
+ if(Q.kind==='hissan'){const p=Q.items[Q.i];if(p.st)return;const g=p.sel.g,arr=p.c[g];
+  if(k==='bs'){arr[p.sel.i]='';return drawQ()}if(!/^[0-9]$/.test(k))return;arr[p.sel.i]=k;
+  if(g==='q'||g==='r'){if(p.sel.i+1<arr.length)p.sel.i++;else if(g==='q')p.sel={g:'r',i:0}}else if(p.sel.i>0)p.sel.i--;
+  return drawQ()}
+}
 function nextEmpty(){for(let s=1;s<=25;s++){const k=(Q.sel+s)%25;if(Q.v[k]===''){Q.sel=k;return}}}
 function mcheck(){Q.done=true;Q.time=Math.round((Date.now()-Q.t0)/1000);Q.ok=Q.v.filter((x,k)=>x!==''&&+x===mAns(Q.rs[Math.floor(k/5)],Q.cs[k%5])).length;S.solved+=Q.ok;Q.units=Math.floor(Q.ok/5);Q.earn=K[Q.t]*Math.floor(Q.ok/5)+(Q.ok===25?K[Q.t]:0);drawQ()}
-function hcheck(){const p=Q.items[Q.i];if(p.st)return;const ok=+p.in[0]===p.ans&&p.in[0]!==''&&(p.rem===null||(+p.in[1]===p.rem&&p.in[1]!==''));p.st=ok?'ok':'ng';
- if(ok){Q.ok++;S.solved++;if(!p.re){Q.earn+=K[Q.t]+(Q.kind==='hissan'?1:0);Q.units++}}else if(!p.re)Q.items.push({...p,re:1,in:['',''],f:0,st:''});drawQ();
+function hcheck(){const p=Q.items[Q.i];if(p.st)return;const ok=Q.kind==='hissan'?(p.t==='÷'?readH(p.c.q)===p.ans&&readH(p.c.r)===p.rem:readH(p.c.ans)===p.ans):(+p.in[0]===p.ans&&p.in[0]!==''&&(p.rem===null||(+p.in[1]===p.rem&&p.in[1]!=='')));p.st=ok?'ok':'ng';
+ if(ok){Q.ok++;S.solved++;if(!p.re){Q.earn+=K[Q.t]+(Q.kind==='hissan'?1:0);Q.units++}}else if(!p.re)Q.items.push(Q.kind==='hissan'?{...prepH({t:p.t,a:p.a,b:p.b,ans:p.ans,rem:p.rem},p.id),re:1}:{...p,re:1,in:['',''],f:0,st:''});drawQ();
  $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?'せいかい！':'ざんねん… こたえは '+p.ans+(p.rem!==null?' あまり '+p.rem:'')}</span><button class="btn" data-a="next">${Q.i+1>=Q.items.length?'けっかへ':'つぎへ'}</button>`;
  document.querySelectorAll('.pad button').forEach(b=>b.disabled=true)}
 function next(){Q.i++;Q.lock=false;if(Q.i>=Q.items.length)finish();else{drawQ();scrollTo(0,0)}}
@@ -542,7 +569,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.c!==undefined)return answerK(+d.c);
  if(d.k!==undefined)return key(d.k);
  if(d.m!==undefined&&Q&&!Q.done){Q.sel=+d.m;return drawQ()}
- if(d.f!==undefined&&Q&&(Q.kind==='hissan'||Q.kind==='anzan')){Q.items[Q.i].f=+d.f;return drawQ()}
+ if(d.g!==undefined&&Q&&Q.kind==='hissan'&&!Q.items[Q.i].st){Q.items[Q.i].sel={g:d.g,i:+d.i};return drawQ()}
+ if(d.f!==undefined&&Q&&Q.kind==='anzan'){Q.items[Q.i].f=+d.f;return drawQ()}
  if(d.st){shopTab=d.st;return render()}
  if(d.tr){S.train=d.tr;save();toast('この電車で走るよ！');return render()}
  if(d.tog){S.deco[d.tog]=S.deco[d.tog]?0:1;save();return render()}
