@@ -327,9 +327,9 @@ const KBx=[0,1,2].map(i=>parse(YOMI[i],'y').concat(parse(KAKI[i],'k')));
 const KB={k12:KBx[0],k3:KBx[1],k4:KBx[2],k6:parse(YOMI6,'y').concat(parse(KAKI6,'k'))};
 const TN=['簡単','ふつう','難しい'];
 const TOP={kanji:[{id:'k6',n:'6年の漢字',t:2},{id:'k4',n:'4年の漢字',t:2},{id:'k3',n:'3年の漢字',t:1},{id:'k12',n:'1・2年の漢字',t:0}],
- anzan:[{id:'amushi',n:'虫食い割り算（余りあり）',t:2},{id:'amix',n:'まぜまぜ計算',t:1},{id:'aadd',n:'足し算',t:0},{id:'asub',n:'引き算',t:0},{id:'amul',n:'かけ算（九九）',t:1},{id:'adiv',n:'割り算（九九）',t:1},{id:'adivr',n:'余りのある割り算',t:2}],
+ anzan:[{id:'amushi',n:'虫食い割り算（余りあり）',t:2},{id:'amushin',n:'虫食い割り算（余りなし）',t:1},{id:'amushim',n:'虫食い割り算（混合）',t:2},{id:'amix',n:'まぜまぜ計算',t:1},{id:'aadd',n:'足し算',t:0},{id:'asub',n:'引き算',t:0},{id:'amul',n:'かけ算（九九）',t:1},{id:'adiv',n:'割り算（余りなし）',t:1},{id:'adivr',n:'割り算（余りあり）',t:2},{id:'adivm',n:'割り算（混合）',t:2}],
  masu:[{id:'mx',n:'かけ算（九九）',t:2},{id:'ms',n:'引き算',t:1},{id:'ma',n:'足し算',t:0}],
- hissan:[{id:'add2',n:'2けた＋2けた',t:0},{id:'sub2',n:'2けた−2けた',t:0},{id:'mix3',n:'3けたの＋−・かけ算',t:1},{id:'mul22',n:'2けた×2けた',t:2},{id:'div1',n:'割り算（÷1けた）',t:2},{id:'div22',n:'2けた÷2けた',t:2}]};
+ hissan:[{id:'add2',n:'2けた＋2けた',t:0},{id:'sub2',n:'2けた−2けた',t:0},{id:'mix3',n:'3けたの＋−・かけ算',t:1},{id:'mul22',n:'2けた×2けた',t:2},{id:'div1n',n:'÷1けた（余りなし）',t:2},{id:'div1r',n:'÷1けた（余りあり）',t:2},{id:'div1',n:'÷1けた（混合）',t:2},{id:'div22n',n:'2けた÷2けた（余りなし）',t:2},{id:'div22r',n:'2けた÷2けた（余りあり）',t:2},{id:'div22',n:'2けた÷2けた（混合）',t:2},{id:'div32n',n:'3けた÷2けた（余りなし）',t:2},{id:'div32r',n:'3けた÷2けた（余りあり）',t:2},{id:'div32',n:'3けた÷2けた（混合）',t:2}]};
 const KN={kanji:'漢字',anzan:'暗算',masu:'マス計算',hissan:'筆算'};
 const topic=(k,id)=>(TOP[k]||[]).find(x=>x.id===id);
 const DEFHW={am:[{k:'anzan',id:'amushi'},{k:'kanji',id:'k6'}],pm:[{k:'hissan',id:'add2'},{k:'hissan',id:'div22'},{k:'kanji',id:'k6'}]};
@@ -452,7 +452,7 @@ function study(){const unit={kanji:t=>`1問 ${K[t]}枚`,anzan:t=>`1問 ${K[t]}�
  const btn=(k,tp)=>`<button data-s="${k}" data-l="${tp.id}"><span>${tp.n}<small>${TN[tp.t]}</small></span><span class="pill" style="flex-direction:column;align-items:flex-end;gap:0"><span class="pill"><span class="cn"></span>${unit[k](tp.t)}</span><small>1問 ${S.yen[tp.t]}円</small></span></button>`;
  const c=(k,d)=>`<section class="card"><h2>${KN[k]}</h2><p class="muted">${d}</p><div class="lv">${TOP[k].map(tp=>btn(k,tp)).join('')}</div></section>`;
  return `${SETS.map(([set,title])=>{const L=hwList(set);return L.length?`<section class="card" style="margin-bottom:16px"><h2>${title}</h2><div class="lv">${L.map(x=>x.ok?`<div class="muted" style="padding:8px 14px">✓ ${KN[x.k]}：${x.tp.n}（できた）</div>`:btn(x.k,x.tp).replace('<span>',`<span>${KN[x.k]}：`)).join('')}</div></section>`:''}).join('')}
- <div class="study">${c('anzan','筆算を使わずに 頭で計算。10問')}${c('kanji','読みと書きの4たく10問。まちがえた問題は 最後に もう一回出るよ')}${c('hissan','5問。割り算は 余りも入れよう')}${c('masu','5×5の25マス。タイムも計るよ')}</div>`}
+ <div class="study">${c('anzan','筆算を使わずに 頭で計算。10問。余りがないときは 余りのマスは空のままでOK')}${c('kanji','読みと書きの4たく10問。まちがえた問題は 最後に もう一回出るよ')}${c('hissan','5問。割り算は 余りも入れよう（余りがないときは 空のままでOK）')}${c('masu','5×5の25マス。タイムも計るよ')}</div>`}
 function shop(){const tabs=[['care','お世話'],['deco','かざり'],['train','電車']];let items='';
  if(shopTab==='care')items=CARE.map(it=>`<div class="item"><svg viewBox="0 0 220 80"><rect x="80" y="20" width="60" height="44" rx="8" fill="#e9c46a"/><rect x="80" y="14" width="60" height="12" rx="4" fill="#c98d00"/><text x="110" y="52" text-anchor="middle" font-size="20" font-weight="900" fill="#3a2a00">×${it.q}</text></svg><b>${it.n}</b><span class="muted">${it.d}</span><button class="btn" data-buy="care:${it.id}" ${S.coins<it.p?'disabled':''}><span class="pill"><span class="cn"></span>${it.p}枚で買う</span></button></div>`).join('');
  if(shopTab==='deco')items=DECO.map(it=>{const own=S.deco[it.id]!==undefined;return `<div class="item">${decoSVG(it.id)}<b>${it.n}</b>${own?`<button class="btn alt" data-tog="${it.id}">${S.deco[it.id]?'しまう':'かざる'}</button>`:`<button class="btn" data-buy="deco:${it.id}" ${S.coins<it.p?'disabled':''}><span class="pill"><span class="cn"></span>${it.p}枚で買う</span></button>`}</div>`}).join('');
@@ -507,18 +507,23 @@ function startQ(kind,id){const tp=topic(kind,id);if(!tp)return;$('#tabs').hidden
  if(kind==='hissan')Q={...base,items:Array.from({length:5},()=>prepH(genH(id),id))};
  if(kind==='anzan')Q={...base,items:Array.from({length:10},()=>genA(id))};
  Q.lock=false;Q.units=0;drawQ()}
-function genA(id){if(id==='amushi'){const b=R(2,9),q=R(1,9),rm=R(1,b-1),vals=[b*q+rm,b,q,rm],pos=pick([0,0,1,1,2,3]);return{t:'÷',mushi:pos,vals,ans:vals[pos],rem:null,in:['',''],f:0,mental:1}}
- if(id==='amix')id=pick(['aadd','asub','amul','adiv','adivr']);let t,a,b,ans,rem=null;
+const MODE={amushi:'r',amushin:'n',amushim:'m',adiv:'n',adivr:'r',adivm:'m',div1n:'n',div1r:'r',div1:'m',div22n:'n',div22r:'r',div22:'m',div32n:'n',div32r:'r',div32:'m'};
+const remv=(b,md)=>md==='n'?0:md==='r'?R(1,b-1):(Math.random()<.4?0:R(1,b-1));
+function genA(id){if(id.startsWith('amushi')){const md=MODE[id],b=R(2,9),q=R(1,9),rm=remv(b,md),vals=md==='n'?[b*q,b,q]:[b*q+rm,b,q,rm],pos=md==='n'?pick([0,0,1,2]):pick([0,0,1,1,2,3]);return{t:'÷',mushi:pos,vals,ans:vals[pos],rem:null,in:['',''],f:0,mental:1}}
+ if(id==='amix')id=pick(['aadd','asub','amul','adiv','adivr','adivm']);let t,a,b,ans,rem=null;
  if(id==='aadd'){t='+';a=R(5,59);b=R(2,9)}else if(id==='asub'){t='−';a=R(11,99);b=R(2,9)}else if(id==='amul'){t='×';a=R(2,9);b=R(2,9)}
- else if(id==='adiv'){t='÷';b=R(2,9);a=b*R(1,9)}else{t='÷';b=R(2,9);rem=R(1,b-1);a=b*R(1,9)+rem}
+ else{t='÷';b=R(2,9);const md=MODE[id];if(md!=='n')rem=remv(b,md);a=b*R(1,9)+(rem||0)}
  ans=t==='+'?a+b:t==='−'?a-b:t==='×'?a*b:Math.floor(a/b);return{t,a,b,ans,rem,in:['',''],f:0,mental:1}}
 function genH(id){let t,a,b,ans,rem=null;
  if(id==='add2'){t='+';a=R(10,99);b=R(10,99)}
  else if(id==='sub2'){t='−';a=R(20,99);b=R(10,a-1)}
  else if(id==='mix3'){t=pick(['+','−','×']);if(t==='+'){a=R(100,899);b=R(100,899)}else if(t==='−'){a=R(200,999);b=R(100,a-1)}else{a=pick([R(12,99),R(101,399)]);b=R(2,9)}}
  else if(id==='mul22'){t='×';a=R(12,99);b=R(12,99)}
- else if(id==='div1'){t='÷';b=R(2,9);rem=R(0,b-1);const q=R(11,Math.floor((999-rem)/b));a=b*q+rem}
- else{t='÷';b=R(11,49);rem=R(0,b-1);const q=R(1,Math.floor((99-rem)/b));a=b*q+rem}
+ else{t='÷';const md=MODE[id],fam=id.replace(/[nr]$/,'');let rm,q;
+  if(fam==='div1'){b=R(2,9);rm=remv(b,md);q=R(11,Math.floor((999-rm)/b))}
+  else if(fam==='div22'){b=R(11,49);rm=remv(b,md);q=R(1,Math.floor((99-rm)/b))}
+  else{b=R(11,79);rm=remv(b,md);q=R(Math.ceil((100-rm)/b),Math.floor((999-rm)/b))}
+  a=b*q+rm;rem=md==='n'?null:rm}
  ans=t==='+'?a+b:t==='−'?a-b:t==='×'?a*b:Math.floor(a/b);return{t,a,b,ans,rem,in:['',''],f:0}}
 function drawQ(){const v=$('#view');
  if(Q.kind==='kanji'){const it=Q.items[Q.i];let sent,opts,lead;
@@ -550,7 +555,7 @@ function prepH(p,id){const al=L(p.ans);p.id=id;p.c={};p.st='';
  if(p.t!=='÷'){p.c.carry=[];p.c.ans=Array(al).fill('');let W=Math.max(L(p.a),L(p.b)+1,al);
   if(p.t==='×'&&p.b>=10){p.p1=p.a*(p.b%10);p.p2=p.a*Math.floor(p.b/10);p.c.p1=Array(L(p.p1)).fill('');p.c.p2=Array(L(p.p2)).fill('');W=Math.max(W,L(p.p1),L(p.p2)+1)}
   p.W=W;p.c.carry=Array(W).fill('');p.sel={g:'ans',i:al-1}}
- else{const dl=L(p.a);p.c.q=Array(L(p.ans)).fill('');p.c.r=Array(L(p.b)).fill('');p.mrows=dl>=3?4:2;for(let k=0;k<p.mrows;k++)p.c['m'+k]=Array(dl).fill('');p.sel={g:'q',i:0}}
+ else{const dl=L(p.a);p.c.q=Array(L(p.ans)).fill('');if(p.rem!==null)p.c.r=Array(L(p.b)).fill('');p.mrows=dl>=3?4:2;for(let k=0;k<p.mrows;k++)p.c['m'+k]=Array(dl).fill('');p.sel={g:'q',i:0}}
  return p}
 function hsHTML(p){const st=p.st||'';
  const T=t=>`<span class="c">${t}</span>`,E='<span class="c"></span>';
@@ -564,7 +569,7 @@ function hsHTML(p){const st=p.st||'';
  const dl=L(p.a),bl=L(p.b),Wd=bl+1+dl;
  let h=row(p.c.q.map((_,i)=>B('q',i,1)),Wd)+`<div class="r">${DG(p.b).map(T).join('')}<span class="c">)</span>${DG(p.a).map(x=>`<span class="c ov">${x}</span>`).join('')}</div>`;
  for(let k=0;k<p.mrows;k++)h+=row(p.c['m'+k].map((_,i)=>B('m'+k,i)),Wd,'mid');
- return `<div class="hs">${h}<div class="r" style="justify-content:center;align-items:center;gap:8px;margin-top:8px"><span style="font-size:.6em">余り</span>${p.c.r.map((_,i)=>B('r',i,1)).join('')}</div></div>`}
+ return `<div class="hs">${h}${p.c.r?`<div class="r" style="justify-content:center;align-items:center;gap:8px;margin-top:8px"><span style="font-size:.6em">余り</span>${p.c.r.map((_,i)=>B('r',i,1)).join('')}</div>`:''}</div>`}
 function readH(arr){const s=arr.map(x=>x===''?' ':x).join('').trim();return s===''||s.includes(' ')?null:+s}
 
 function answerK(j){if(Q.lock)return;Q.lock=true;const it=Q.items[Q.i],ok=it.o[j]===it.a;
@@ -576,14 +581,14 @@ function key(k){
  if(Q.kind==='anzan'){const p=Q.items[Q.i];if(p.st)return;if(k==='bs')p.in[p.f]=p.in[p.f].slice(0,-1);else if(k==='sw')p.f=1-p.f;else if(p.in[p.f].length<(p.f?1:3))p.in[p.f]+=k;drawQ()}
  if(Q.kind==='hissan'){const p=Q.items[Q.i];if(p.st)return;const g=p.sel.g,arr=p.c[g];
   if(k==='bs'){arr[p.sel.i]='';return drawQ()}if(!/^[0-9]$/.test(k))return;arr[p.sel.i]=k;
-  if(g==='q'||g==='r'){if(p.sel.i+1<arr.length)p.sel.i++;else if(g==='q')p.sel={g:'r',i:0}}else if(p.sel.i>0)p.sel.i--;
+  if(g==='q'||g==='r'){if(p.sel.i+1<arr.length)p.sel.i++;else if(g==='q'&&p.c.r)p.sel={g:'r',i:0}}else if(p.sel.i>0)p.sel.i--;
   return drawQ()}
 }
 function nextEmpty(){for(let s=1;s<=25;s++){const k=(Q.sel+s)%25;if(Q.v[k]===''){Q.sel=k;return}}}
 function mcheck(){Q.done=true;Q.time=Math.round((Date.now()-Q.t0)/1000);Q.ok=Q.v.filter((x,k)=>x!==''&&+x===mAns(Q.rs[Math.floor(k/5)],Q.cs[k%5])).length;S.solved+=Q.ok;Q.units=Math.floor(Q.ok/5);Q.earn=K[Q.t]*Math.floor(Q.ok/5)+(Q.ok===25?K[Q.t]:0);drawQ()}
-function hcheck(){const p=Q.items[Q.i];if(p.st)return;const ok=Q.kind==='hissan'?(p.t==='÷'?readH(p.c.q)===p.ans&&readH(p.c.r)===p.rem:readH(p.c.ans)===p.ans):(+p.in[0]===p.ans&&p.in[0]!==''&&(p.rem===null||(+p.in[1]===p.rem&&p.in[1]!=='')));p.st=ok?'ok':'ng';
+function hcheck(){const p=Q.items[Q.i];if(p.st)return;const ok=Q.kind==='hissan'?(p.t==='÷'?readH(p.c.q)===p.ans&&(p.rem===null||readH(p.c.r)===p.rem||(p.rem===0&&p.c.r.every(x=>x===''))):readH(p.c.ans)===p.ans):(+p.in[0]===p.ans&&p.in[0]!==''&&(p.rem===null||(p.in[1]===''?p.rem===0:+p.in[1]===p.rem)));p.st=ok?'ok':'ng';
  if(ok){Q.ok++;S.solved++;if(!p.re){Q.earn+=K[Q.t]+(Q.kind==='hissan'?1:0);Q.units++}}else if(!p.re)Q.items.push(Q.kind==='hissan'?{...prepH({t:p.t,a:p.a,b:p.b,ans:p.ans,rem:p.rem},p.id),re:1}:{...p,re:1,in:['',''],f:0,st:''});drawQ();
- $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?'正解！':'残念… 答えは '+p.ans+(p.rem!==null?' 余り '+p.rem:'')}</span><button class="btn" data-a="next">${Q.i+1>=Q.items.length?'結果へ':'次へ'}</button>`;
+ $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?'正解！':'残念… 答えは '+p.ans+(p.rem?' 余り '+p.rem:'')}</span><button class="btn" data-a="next">${Q.i+1>=Q.items.length?'結果へ':'次へ'}</button>`;
  document.querySelectorAll('.pad button').forEach(b=>b.disabled=true)}
 function next(){Q.i++;Q.lock=false;if(Q.i>=Q.items.length)finish();else{drawQ();scrollTo(0,0)}}
 function finish(){const total=Q.kind==='masu'?25:Q.items.filter(x=>!x.re).length,first=Q.kind==='masu'?Q.ok:Q.items.length-total;
