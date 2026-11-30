@@ -123,6 +123,13 @@ h2{font-size:22px;margin:0 0 8px;line-height:1.3}h3{font-size:18px;margin:0 0 6p
 .stats b{display:block;font-size:26px}
 details{margin-top:18px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 textarea{width:100%;min-height:80px;font:14px monospace;border-radius:10px;border:2px solid var(--line);background:var(--soft);color:var(--ink);padding:8px}
+.cal{width:100%;border-collapse:separate;border-spacing:4px;margin-top:8px;table-layout:fixed}
+.cal th{font-size:13px;color:var(--sub);font-weight:700}
+.cal td{height:52px;border-radius:10px;background:var(--soft);text-align:center;vertical-align:middle;line-height:1.2}
+.cal td:empty{background:none}
+.cal td b{display:block;font-size:15px}.cal td small{font-size:11px;color:#3a2a00;font-weight:700}
+.cal td.on{background:var(--coin);color:#3a2a00}
+.cal td.td{outline:3px solid var(--forest);outline-offset:-3px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @keyframes bob{50%{transform:translateY(-3px)}}
 .bob{animation:bob 2.4s ease-in-out infinite}
@@ -340,9 +347,9 @@ const TALK=[['卵の中で ねむってるよ。もうすぐ 生まれそう。'
 
 /* ---------- 保存 ---------- */
 const KEY='kabuto-study-v1';
-const DEF={coins:0,food:2,feeds:0,name:'カブ太',deco:{},owned:{romen:1},train:'romen',login:'',hw:{d:'',am:[],pm:[],got:{}},hwset:null,raised:0,maxSize:0,solved:0,yen:[1,3,5],allow:0,paid:0};
+const DEF={coins:0,food:2,feeds:0,name:'カブ太',deco:{},owned:{romen:1},train:'romen',login:'',hw:{d:'',am:[],pm:[],got:{}},hwset:null,raised:0,maxSize:0,solved:0,yen:[1,3,5],allow:0,paid:0,lastFeed:'',farewell:0,days:{}};
 let S;
-try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 S.yen=Array.isArray(S.yen)&&S.yen.length===3?S.yen:[1,3,5];migrate();S.deco=S.deco||{};S.owned=S.owned||{romen:1};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let hello='';
@@ -351,7 +358,15 @@ if(S.login!==today()){S.login=today();S.coins+=1;hello='ログインボーナス
 save();
 
 const stage=()=>{let i=0;ST.forEach((s,k)=>{if(S.feeds>=s.at)i=k});return i};
-const size=()=>Math.min(85,50+S.feeds-13);
+const LIFE=25,END=ST[5].at+LIFE;
+const size=()=>Math.min(85,50+Math.round((S.feeds-ST[5].at)*35/LIFE));
+const dnum=t=>{const[y,m,d]=String(t).split('-').map(Number);return Math.round(new Date(y,m-1,d).getTime()/864e5)};
+const genki=()=>{const g=Math.max(0,dnum(today())-dnum(S.lastFeed||today()));return g<=1?3:g===2?2:g===3?1:0};
+const GN=['ぐったり','元気がない','少し元気がない','元気いっぱい'];
+const GT=[['ぐったり…。お世話してほしいな','うごく元気が ないよ…'],['元気が出ないよ…','さみしいな。お世話してくれる？'],['ちょっと元気がないかも','お世話してくれると うれしいな']];
+const talk=s=>{const g=genki();return g<3&&!S.farewell?pick(GT[g]):pick(TALK[s])};
+function fixState(){if(!S.days||typeof S.days!=='object')S.days={};if(!S.lastFeed)S.lastFeed=today();if(S.feeds>=END)S.farewell=1}
+fixState();
 
 /* ---------- 絵 ---------- */
 function beetle(sc){return `<g transform="scale(${sc})">
@@ -376,6 +391,8 @@ function scene(){const s=stage();const d=S.deco;let m='';
  else if(s<4)m=`<g transform="translate(200 214)">${larva([0,.55,.8,1.1][s])}</g>`;
  else if(s===4)m=`<g transform="translate(200 214)">${pupa()}</g>`;
  else{const z=size()/62;m=`<g clip-path="url(#cage)"><g transform="translate(${d.log?232:196} ${d.log?118-10*z:166-14*z})"><g class="bob">${beetle(z)}</g></g></g>`}
+ if(S.farewell)m=`<g transform="translate(200 214)"><ellipse cx="-14" cy="0" rx="6" ry="7" fill="#f6f1df"/><ellipse cx="4" cy="4" rx="6" ry="7" fill="#f6f1df"/><ellipse cx="20" cy="-2" rx="6" ry="7" fill="#f6f1df"/></g><g transform="translate(320 70) rotate(-20)" opacity=".75"><g class="bob">${beetle(.55)}</g></g><path d="M250 150 q30 -20 50 -60" stroke="#fff" stroke-width="3" stroke-dasharray="4 8" fill="none" stroke-linecap="round"/>`;
+ else if(genki()<=1)m=`<g style="filter:saturate(.4) brightness(.9)">${m.replace('class="bob"','')}</g>`;
  return `<svg class="scene" viewBox="0 0 400 260" role="img" aria-label="飼育ケースの中の${ST[s].n}">
 <defs><linearGradient id="gE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3a17"/><stop offset="1" stop-color="#3a1a08"/></linearGradient>
 <linearGradient id="gP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a2a10"/><stop offset="1" stop-color="#260f04"/></linearGradient>
@@ -415,13 +432,15 @@ function render(){head();const f={home,study,shop,zukan}[view];$('#view').innerH
 const hwList=set=>S.hwset[set].map((h,i)=>h&&topic(h.k,h.id)?{...h,i,tp:topic(h.k,h.id),ok:!!S.hw[set][i]}:null).filter(Boolean);
 const hwAll=set=>{const L=hwList(set);return L.length>0&&L.every(x=>x.ok)};
 function home(){const s=stage(),nx=ST[s+1];
+ const g=genki(),hearts=`<div class="row" style="gap:6px;margin-top:2px"><span aria-hidden="true" style="color:var(--ng);font-size:18px;letter-spacing:2px">${'♥'.repeat(g)}${'♡'.repeat(3-g)}</span><span class="muted">${GN[g]}</span></div>`;
+ if(S.farewell)return `<div class="grid"><section class="card">${scene()}<h2 style="margin-top:12px">${esc(S.name)}は 森に帰ったよ</h2><div class="bubble">卵を残して 森に帰っていったよ。たくさんお世話してくれて ありがとう！</div><p class="muted">大きさ ${size()}mm まで育ったよ</p><button class="btn gold" data-a="next">残してくれた卵を育てる</button></section><section class="card"><h2>思い出</h2><div class="stats"><div>育てたカブトムシ<b>${S.raised}匹</b></div><div>一番大きい<b>${S.maxSize?S.maxSize+'mm':'—'}</b></div></div></section></div>`;
  const prog=nx?`<div class="muted">次の成長（${nx.n}）まで あと${nx.at-S.feeds}回</div><div class="bar"><i style="width:${Math.round((S.feeds-ST[s].at)/(nx.at-ST[s].at)*100)}%"></i></div>`
-  :`<div class="muted">大きさ ${size()}mm（最大85mm）</div><div class="bar"><i style="width:${Math.round((size()-50)/35*100)}%"></i></div>`;
+  :`<div class="muted">大きさ ${size()}mm（最大85mm）・森に帰るまで あと${END-S.feeds}回</div><div class="bar"><i style="width:${Math.round((size()-50)/35*100)}%"></i></div>`;
  return `${hello?`<div class="notice"><span class="cn" style="width:28px;height:28px"></span><span>${hello}</span><button class="btn alt" data-a="hideHello" style="min-height:40px;padding:6px 12px">閉じる</button></div>`:''}<div class="grid"><section class="card">${scene()}
- <div class="row" style="margin-top:12px;justify-content:space-between"><div><input class="name" id="nm" value="${esc(S.name)}" maxlength="10" aria-label="名前"><div class="muted">今は <b>${ST[s].n}</b></div></div>
+ <div class="row" style="margin-top:12px;justify-content:space-between"><div><input class="name" id="nm" value="${esc(S.name)}" maxlength="10" aria-label="名前"><div class="muted">今は <b>${ST[s].n}</b></div>${hearts}</div>
  <button class="btn gold" data-a="feed" ${S.food<1?'disabled':''}>${ST[s].act}<br><small>お世話を1回使う</small></button></div>
- <div class="bubble">${pick(TALK[s])}</div>${prog}
- ${s===5&&size()>=70?'<button class="btn alt" data-a="next">卵を産んだ！ 次の子を育てる</button>':''}
+ <div class="bubble">${talk(s)}</div>${prog}
+ 
  ${S.food<1?'<p class="muted">お世話が ないよ。勉強でコインをためて、お店で買おう。</p>':''}</section>
  <section class="card">${SETS.map(([set,title])=>{const L=hwList(set);if(!L.length)return '';return `<h2>${title}</h2>
  <ul class="hw">${L.map(x=>`<li><span>${KN[x.k]}：${x.tp.n}</span>${x.ok?'<span class="done">できた！</span>':`<button class="btn" style="min-height:40px;padding:4px 14px" data-s="${x.k}" data-l="${x.id}">やる</button>`}</li>`).join('')}</ul>
@@ -444,8 +463,20 @@ function shop(){const tabs=[['care','お世話'],['deco','かざり'],['train','
 function zukan(){const ownN=TRAINS.filter(t=>S.owned[t.id]).length;
  return `<h2>電車図かん（${ownN}/${TRAINS.length}）</h2><p class="muted">タップすると、勉強中に走る電車を選べるよ</p>
  <div class="items">${TRAINS.map(t=>S.owned[t.id]?`<button class="item ${S.train===t.id?'sel':''}" data-tr="${t.id}" style="text-align:left">${trainSVG(t.id)}<b>${t.n}</b><span class="muted">${S.train===t.id?'今走っている':'これにする'}</span></button>`:`<div class="item" style="opacity:.5"><svg viewBox="0 0 220 70"><text x="110" y="44" text-anchor="middle" font-size="30" fill="currentColor">？</text></svg><b>？？？</b><span class="muted">お店で ${t.p}枚</span></div>`).join('')}</div>
- <section class="card" style="margin-top:18px"><h2>記録</h2><div class="stats"><div>育てたカブトムシ<b>${S.raised}匹</b></div><div>一番大きい<b>${S.maxSize?S.maxSize+'mm':'—'}</b></div><div>正解した問題<b>${S.solved}問</b></div></div>
+ <section class="card" style="margin-top:18px"><h2>記録</h2><div class="stats"><div>育てたカブトムシ<b>${S.raised}匹</b></div><div>一番大きい<b>${S.maxSize?S.maxSize+'mm':'—'}</b></div><div>正解した問題<b>${S.solved}問</b></div></div>${calendar()}
  ${parentArea()}</section>`}
+let calM=0;
+const dkey=dt=>dt.getFullYear()+'-'+(dt.getMonth()+1)+'-'+dt.getDate();
+function streak(){const d=new Date();if(!S.days[dkey(d)])d.setDate(d.getDate()-1);let n=0;while(S.days[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n}
+function calendar(){const now=new Date(),b=new Date(now.getFullYear(),now.getMonth()+calM,1),y=b.getFullYear(),m=b.getMonth(),last=new Date(y,m+1,0).getDate();
+ let cells=Array(b.getDay()).fill('<td></td>');let cnt=0;
+ for(let d=1;d<=last;d++){const k=y+'-'+(m+1)+'-'+d,r=S.days[k],isT=k===today();if(r)cnt++;
+  cells.push(`<td class="${r?'on':''} ${isT?'td':''}" ${r?`aria-label="${d}日 ${r.n}回・${r.q}問正解"`:''}><b>${d}</b>${r?`<small>${r.n}回</small>`:''}</td>`)}
+ while(cells.length%7)cells.push('<td></td>');let rows='';for(let i=0;i<cells.length;i+=7)rows+='<tr>'+cells.slice(i,i+7).join('')+'</tr>';
+ const tot=Object.keys(S.days).length;
+ return `<h2 style="margin-top:22px">勉強した日</h2><div class="stats"><div>勉強した日（合計）<b>${tot}日</b></div><div>今つづいている日数<b>${streak()}日</b></div><div>${m+1}月に勉強した日<b>${cnt}日</b></div></div>
+ <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn alt" data-a="calPrev" style="min-height:40px;padding:4px 14px">◀ 前の月</button><b style="font-size:18px">${y}年${m+1}月</b><button class="btn alt" data-a="calNext" style="min-height:40px;padding:4px 14px" ${calM>=0?'disabled':''}>次の月 ▶</button></div>
+ <table class="cal"><tr>${['日','月','火','水','木','金','土'].map(w=>`<th>${w}</th>`).join('')}</tr>${rows}</table>`}
 function parentArea(){const I=(id,ph)=>`<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" id="${id}" placeholder="${ph}" autocomplete="off" style="width:8em;font:inherit;font-size:20px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)">`;
  const h='<h2 style="margin-top:22px">おうちの人へ</h2>';
  if(!S.pin)return h+`<p class="muted">おこづかいの金額やデータのリセットは、パスワードで守られます。まず4〜8けたの数字でパスワードを決めてください。</p><div class="row">${I('pin1','パスワード')}${I('pin2','もう一度')}<button class="btn" data-a="setpin">決める</button></div><p class="muted" id="pmsg"></p>`;
@@ -557,7 +588,7 @@ function hcheck(){const p=Q.items[Q.i];if(p.st)return;const ok=Q.kind==='hissan'
 function next(){Q.i++;Q.lock=false;if(Q.i>=Q.items.length)finish();else{drawQ();scrollTo(0,0)}}
 function finish(){const total=Q.kind==='masu'?25:Q.items.filter(x=>!x.re).length,first=Q.kind==='masu'?Q.ok:Q.items.length-total;
  let bonus=0;if(Q.kind==='kanji'&&Q.items.length===total){bonus=3;Q.earn+=3}
- const yen=Q.units*S.yen[Q.t];S.allow+=yen;S.coins+=Q.earn;for(const set of ['am','pm'])S.hwset[set].forEach((h,i)=>{if(h&&h.k===Q.kind&&h.id===Q.topic)S.hw[set][i]=1});save();head();const k=Q.kind,l=Q.topic;
+ const yen=Q.units*S.yen[Q.t];S.allow+=yen;{const dd=today(),r=S.days[dd]||{n:0,q:0};r.n++;r.q+=Q.ok;S.days[dd]=r}S.coins+=Q.earn;for(const set of ['am','pm'])S.hwset[set].forEach((h,i)=>{if(h&&h.k===Q.kind&&h.id===Q.topic)S.hw[set][i]=1});save();head();const k=Q.kind,l=Q.topic;
  const msg=Q.kind==='masu'?`${Q.ok}/25 正解・${Q.time}秒`:Q.items.length===total?'全問 一発で 正解！':`まちがえた ${first}問も、最後に やり直したね`;
  $('#view').innerHTML=`<div class="qcard center"><h2>おつかれさま！</h2><div class="row" style="justify-content:center;gap:12px"><span class="cn" style="width:44px;height:44px"></span><span class="big">+${Q.earn}</span></div>
  <p style="font-size:22px;font-weight:900">おこづかい +${yen}円（今 ${S.allow}円）</p><p>${msg}${bonus?'<br><b>パーフェクトボーナス +3枚！</b>':''}</p><div style="max-width:320px;margin:0 auto">${trainSVG(S.train)}</div>
@@ -578,9 +609,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.buy){const[c,id]=d.buy.split(':');const it=(c==='care'?CARE:c==='deco'?DECO:TRAINS).find(x=>x.id===id);if(S.coins<it.p)return;S.coins-=it.p;
   if(c==='care')S.food+=it.q;if(c==='deco')S.deco[id]=1;if(c==='train'){S.owned[id]=1;S.train=id}save();toast(`${it.n}を 買ったよ！`);return render()}
  const a=d.a;
- if(a==='feed'){if(S.food<1)return;const s0=stage();S.food--;S.feeds++;const s1=stage();
-  if(s1===5){if(s0!==5)S.raised++;S.maxSize=Math.max(S.maxSize,size())}save();toast(s1!==s0?`${ST[s1].n}になった！`:'お世話したよ');return render()}
- if(a==='next'&&!Q){S.feeds=0;save();toast('新しい 卵だ！');return render()}
+ if(a==='feed'){if(S.food<1||S.farewell)return;const g0=genki(),s0=stage();S.food--;S.feeds++;S.lastFeed=today();const s1=stage();
+  if(S.feeds>=END){S.farewell=1;S.maxSize=Math.max(S.maxSize,size());save();toast(`${S.name}は 卵を残して 森に帰ったよ`);return render()}
+  if(s1===5){if(s0!==5)S.raised++;S.maxSize=Math.max(S.maxSize,size())}save();toast(s1!==s0?`${ST[s1].n}になった！`:g0<3?'元気になった！':'お世話したよ');return render()}
+ if(a==='next'&&!Q){S.feeds=0;S.farewell=0;S.lastFeed=today();save();toast('新しい 卵だ！');return render()}
  if(a==='claim'){const set=d.set;if(!set||S.hw.got[set]||!hwAll(set))return;S.hw.got[set]=1;S.food+=1;save();toast('ごほうび！ お世話1回分 もらったよ');return render()}
  if(a==='quit')return go('study');
  if(a==='next')return next();
@@ -588,15 +620,16 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='hcheck')return hcheck();
  if(a==='finish')return finish();
  if(a==='copy'){const ta=$('#bk');try{navigator.clipboard.writeText(ta.value).then(()=>toast('コピーしたよ'),()=>{ta.select();toast('選んだので コピーしてね')})}catch(err){ta.select()}return}
- if(a==='load'){if(!unlocked)return;try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));const pk=S.pin;S=Object.assign({},DEF,o);S.pin=pk;migrate();save();toast('読みこんだよ');render()}catch(err){toast('コードが ちがうみたい')}return}
+ if(a==='load'){if(!unlocked)return;try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));const pk=S.pin;S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.pin=pk;migrate();fixState();save();toast('読みこんだよ');render()}catch(err){toast('コードが ちがうみたい')}return}
  if(a==='setpin'){const p1=$('#pin1').value,p2=$('#pin2').value;if(!pinOK(p1)){$('#pmsg').textContent='4〜8けたの数字にしてください';return}if(p1!==p2){$('#pmsg').textContent='2回の入力が ちがいます';return}S.pin=hashPin(p1);unlocked=true;save();toast('パスワードを決めました');return render()}
  if(a==='unlock'){if(hashPin($('#pinIn').value)===S.pin){unlocked=true;return render()}$('#pmsg').textContent='パスワードが ちがいます';$('#pinIn').value='';return}
  if(a==='lock'){unlocked=false;resetArm=false;payArm=false;return render()}
  if(a==='chpin'){if(!unlocked)return;const p=$('#pinNew').value;if(!pinOK(p)){$('#pmsg').textContent='4〜8けたの数字にしてください';return}S.pin=hashPin(p);save();toast('パスワードを変えました');return render()}
+ if(a==='calPrev'){calM--;return render()}if(a==='calNext'){if(calM<0)calM++;return render()}
  if(a==='hideHello'){hello='';return render()}
  if(a==='pay'){if(!unlocked)return;if(!payArm){payArm=true;return render()}payArm=false;S.paid+=S.allow;S.allow=0;save();toast('わたした分を 記録したよ');return render()}
  if(a==='coin5'){if(!unlocked)return;S.coins+=5;save();toast('コインを5枚 あげたよ');return render()}
- if(a==='reset'){if(!unlocked)return;if(!resetArm){resetArm=true;return render()}resetArm=false;const pk=S.pin;S=JSON.parse(JSON.stringify(DEF));S.pin=pk;S.hwset=JSON.parse(JSON.stringify(DEFHW));S.login=today();S.hw={d:today(),am:[],pm:[],got:{}};save();toast('リセットしたよ');return go('home')}
+ if(a==='reset'){if(!unlocked)return;if(!resetArm){resetArm=true;return render()}resetArm=false;const pk=S.pin;S=JSON.parse(JSON.stringify(DEF));S.pin=pk;S.hwset=JSON.parse(JSON.stringify(DEFHW));S.login=today();S.hw={d:today(),am:[],pm:[],got:{}};S.lastFeed=today();save();toast('リセットしたよ');return go('home')}
 });
 document.addEventListener('change',e=>{const hi=e.target.dataset&&e.target.dataset.hw;if(hi!==undefined){if(!unlocked)return;const v=e.target.value,[set,ix]=hi.split(':');S.hwset[set][+ix]=v?{k:v.split(':')[0],id:v.split(':')[1]}:null;S.hw[set][+ix]=0;save();toast('宿題を変えたよ');return render()}const y=e.target.dataset&&e.target.dataset.yen;if(y!==undefined){if(!unlocked)return;S.yen[+y]=Math.max(0,Math.min(1000,Math.floor(+e.target.value||0)));save();toast('金額を 保存したよ');return render()}if(e.target.id==='nm'){S.name=e.target.value.trim()||'カブ太';save();head()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='password'){const b=e.target.parentElement.querySelector('button');if(b)b.click();return}if(!Q||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(/^[0-9]$/.test(e.key))key(e.key);if(e.key==='Backspace')key('bs');
