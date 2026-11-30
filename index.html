@@ -104,6 +104,8 @@ h2{font-size:22px;margin:0 0 8px;line-height:1.3}h3{font-size:18px;margin:0 0 6p
 .hs .c.tl{border-top:3px solid var(--ink);padding-top:3px}
 .hs .rl{font-size:.5em;text-align:right;padding-right:6px;white-space:nowrap;flex:none}
 .tabs[hidden]{display:none}
+.pmode .tabs button:not([data-v=zukan]){display:none}
+.pmode #hdFood,.pmode .chip.c2{display:none}
 .hs .memo{width:100%;height:100%;border:2px dashed var(--line);border-radius:6px;font-size:.5em;font-weight:700;color:var(--ng);display:grid;place-items:center;padding:0}
 .hs .r.mid .memo{font-size:.62em;color:var(--sub)}
 .hs .memo.on{border-color:var(--coin);border-style:solid;background:color-mix(in srgb,var(--coin) 20%,transparent)}
@@ -492,11 +494,15 @@ const DEF={coins:0,food:2,feeds:0,name:'カブ太',deco:{},owned:{romen:1},train
 let S;
 try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 S.yen=Array.isArray(S.yen)&&S.yen.length===3?S.yen:[1,3,5];migrate();S.deco=S.deco||{};S.owned=S.owned||{romen:1};
-const save=()=>{S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{schedulePush()}catch(e){}};
+const saveCfg=()=>{S.cfgTs=Date.now();save()};
+const allowNow=()=>S.earned===undefined?(S.allow||0):Math.max(0,S.earned-(S.paid||0));
+const save=()=>{S.ts=Date.now();S.allow=allowNow();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{schedulePush()}catch(e){}};
 let hello='';
+let view0=null;
 const loadTs=S.ts||0;
+const PARENT=()=>{try{return localStorage.getItem('kabuto-role')==='parent'}catch(e){return false}};
 function dailyInit(){if(!S.hw||S.hw.d!==today())S.hw={d:today(),am:[],pm:[],got:{}};
- if(S.login!==today()){S.login=today();S.coins+=1;hello='ログインボーナス！ コインを1枚 もらったよ'}}
+ if(S.login!==today()&&!PARENT()){S.login=today();S.coins+=1;hello='ログインボーナス！ コインを1枚 もらったよ'}}
 dailyInit();
 save();
 
@@ -508,7 +514,7 @@ const genki=()=>{const g=Math.max(0,dnum(today())-dnum(S.lastFeed||today()));ret
 const GN=['ぐったり','元気がない','少し元気がない','元気いっぱい'];
 const GT=[['ぐったり…。お世話してほしいな','うごく元気が ないよ…'],['元気が出ないよ…','さみしいな。お世話してくれる？'],['ちょっと元気がないかも','お世話してくれると うれしいな']];
 const talk=s=>{const g=genki();return g<3&&!S.farewell?pick(GT[g]):pick(CRE[cre()].talk[s]||['…'])};
-function fixState(){if(!S.days||typeof S.days!=='object')S.days={};
+function fixState(){if(S.earned===undefined)S.earned=(S.allow||0)+(S.paid||0);S.allow=allowNow();if(!S.days||typeof S.days!=='object')S.days={};
  for(const k of ['weak','badges','perf','spDone'])if(!S[k]||typeof S[k]!=='object')S[k]={};
  for(const k of ['kanji','sansu','anzan','hissan'])if(!S.weak[k]||typeof S.weak[k]!=='object')S.weak[k]={};
  if(!CRE[S.cre])S.cre=(SP.find(x=>x.id===S.sp)||{}).cre||'kabuto';if(!SP.some(x=>x.id===S.sp&&x.cre===S.cre))S.sp=SP.find(x=>x.cre===S.cre).id;if(!S.spMax||typeof S.spMax!=='object')S.spMax={};if(!S.eggs||typeof S.eggs!=='object')S.eggs={};if(!S.ease||typeof S.ease!=='object')S.ease={};S.eggs[S.sp]=1;for(const k in S.spDone)S.eggs[k]=1;if(S.raised>0&&!Object.keys(S.spDone).length)S.spDone.kabuto=S.raised;if(!S.lastFeed)S.lastFeed=today();if(S.feeds>=END())S.farewell=1}
@@ -684,14 +690,26 @@ function syncChip(){const c=$('#syncChip');if(!c)return;c.hidden=!SY;c.textConte
 async function api(action,data,cfg){cfg=cfg||SY;if(!cfg)throw new Error('no');
  const r=action==='get'?await fetch(`${cfg.u}?action=get&key=${encodeURIComponent(cfg.k)}&t=${Date.now()}`):await fetch(cfg.u,{method:'POST',body:JSON.stringify({action:'put',key:cfg.k,data})});
  const j=await r.json();if(!j.ok)throw new Error(j.err||'ng');return j}
-function schedulePush(){if(!SY)return;clearTimeout(pushT);pushT=setTimeout(push,2500)}
-async function push(){if(!SY)return;syncSt='busy';syncChip();try{await api('put',S);syncSt='ok';syncAt=Date.now()}catch(e){syncSt='err';syncErr=String(e.message||e)}syncChip()}
-function applyRemote(d){const pk=S.pin;S=Object.assign(JSON.parse(JSON.stringify(DEF)),d);if(!S.pin)S.pin=pk;migrate();fixState();dailyInit();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-async function pull(base){if(!SY)return;if(Q)return;syncSt='busy';syncChip();
+const CFGF=['yen','hwset','ease','shopLock','pin','paid','cfgTs'];
+const clone=o=>JSON.parse(JSON.stringify(o));
+function mergeSt(L,R,lts){const P=(R.ts||0)>lts?R:L,C=(R.cfgTs||0)>(L.cfgTs||0)?R:L,o=clone(P);for(const k of CFGF)if(C[k]!==undefined)o[k]=clone(C[k]);o.ts=Math.max(L.ts||0,R.ts||0);o.cfgTs=Math.max(L.cfgTs||0,R.cfgTs||0);return{o,fromR:P===R}}
+function schedulePush(){if(!SY)return;clearTimeout(pushT);pushT=setTimeout(()=>sync(),2500)}
+const push=()=>sync();
+function applyRemote(d){const pk=S.pin;S=Object.assign(clone(DEF),d);if(!S.pin)S.pin=pk;migrate();fixState();dailyInit();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let syncing=false;
+async function sync(base){if(!SY||syncing)return;syncing=true;syncSt='busy';syncChip();
  try{const j=await api('get');syncAt=Date.now();
-  if(j.data&&(j.ts||0)>(base!==undefined?base:(S.ts||0))){if(Q){syncSt='ok';syncChip();return}applyRemote(j.data);save();checkBadges();render()}
-  else if(!j.data||(S.ts||0)>(j.ts||0))await push();
-  syncSt='ok'}catch(e){syncSt='err';syncErr=String(e.message||e)}syncChip()}
+  if(!j.data){await api('put',S)}
+  else{const lts=base!==undefined?base:(S.ts||0),before=JSON.stringify(S);
+   let {o,fromR}=mergeSt(S,Object.assign({ts:j.ts||0},j.data),lts);
+   if(fromR&&Q){o=mergeSt(S,Object.assign({ts:j.ts||0},j.data),Infinity).o}
+   S=Object.assign(clone(DEF),o);migrate();fixState();if(fromR&&base!==undefined){dailyInit();S.ts=Date.now()}
+   S.allow=allowNow();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+   const now=JSON.stringify(S);if(now!==JSON.stringify(Object.assign(clone(DEF),j.data)))await api('put',S);
+   if(now!==before&&!Q){const ae=document.activeElement;if(!(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)))render()}}
+  syncSt='ok'}catch(e){syncSt='err';syncErr=String(e.message||e)}
+ syncing=false;syncChip()}
+const pull=b=>sync(b);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY&&!Q)pull()});
 setInterval(()=>{if(SY&&!Q&&document.visibilityState==='visible')pull()},90000);
 const syncCode=()=>btoa(unescape(encodeURIComponent(JSON.stringify(SY))));
@@ -699,6 +717,7 @@ function syncArea(){const head='<details open><summary>端末のあいだで共�
  if(pending)return head+`<p><b>クラウドに 記録が あります。</b>どちらを使いますか？</p><p class="muted">クラウドの記録：最後の保存 ${pending.ts?new Date(pending.ts).toLocaleString('ja-JP'):'不明'}</p>
  <div class="row"><button class="btn" data-a="syremote">クラウドの記録を この端末に入れる</button><button class="btn alt" data-a="sylocal">${sylocalArm?'本当に 上書きする？もう一度おす':'この端末の記録で クラウドを上書き'}</button></div></details>`;
  if(SY)return head+`<p>☁️ <b>${syncSt==='ok'?'同期しています':syncSt==='busy'?'同期中…':'同期できていません'}</b>${syncAt?`<br><small class="muted">最後の同期：${new Date(syncAt).toLocaleString('ja-JP')}</small>`:''}${syncSt==='err'?`<br><small class="muted">電波のよい場所で もう一度 試してください（${esc(syncErr)}）</small>`:''}</p>
+ <div class="row" style="margin:6px 0 10px"><button class="btn ${PARENT()?'alt':''}" data-a="pmode">${PARENT()?'この端末を 子どもも使う端末に もどす':'この端末を おうちの人用にする'}</button></div><p class="muted" style="margin-top:-4px">おうちの人用にすると、この端末では 図かん（記録と設定）だけが 開きます。ログインボーナスも 出ません。設定の変更は 子どもの端末に 自動で 届きます。</p>
  <p class="muted">ほかの端末を つなぐときは、下の「つなぎ方コード」を コピーして、その端末の 同じ場所に 貼りつけてください。同じ時間に 2台で 勉強すると、あとから保存した方の記録が 残ります。</p>
  <textarea id="sycode" readonly aria-label="つなぎ方コード">${esc(syncCode())}</textarea>
  <div class="row"><button class="btn alt" data-a="sycopy">コードをコピー</button><button class="btn alt" data-a="synow">今すぐ同期</button><button class="btn alt" data-a="syoff" style="color:var(--ng)">${syoffArm?'本当に やめる？もう一度おす':'同期をやめる'}</button></div></details>`;
@@ -740,10 +759,10 @@ function sparkle(){if(MO())return;const sc=$('.scene');if(!sc)return;const r=sc.
 let view='home',shopTab='care';
 function head(){$('#hdName').textContent=S.name;$('#hdCoin').textContent=S.coins;$('#hdFood').textContent=S.food;$('#hdYen').textContent=S.allow}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2400)}
-function go(v){view=v;Q=null;unlocked=false;resetArm=false;payArm=false;relArm=false;syoffArm=false;sylocalArm=false;$('#tabs').hidden=false;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));render();scrollTo(0,0);if(!MO())$('#view').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
-function render(){syncChip();document.body.classList.toggle('calm',!!(S.ease&&S.ease.calm));head();const f={home,study,shop,zukan}[view];$('#view').innerHTML=f()}
+function go(v){if(PARENT())v='zukan';view=v;Q=null;unlocked=false;resetArm=false;payArm=false;relArm=false;syoffArm=false;sylocalArm=false;$('#tabs').hidden=false;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));render();scrollTo(0,0);if(!MO())$('#view').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
+function render(){syncChip();document.body.classList.toggle('pmode',PARENT());if(PARENT())view='zukan';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));document.body.classList.toggle('calm',!!(S.ease&&S.ease.calm));head();const f={home,study,shop,zukan}[view];$('#view').innerHTML=f()}
 
-const hwList=set=>S.hwset[set].map((h,i)=>h&&topic(h.k,h.id)?{...h,i,tp:topic(h.k,h.id),ok:!!S.hw[set][i]}:null).filter(Boolean);
+const hwList=set=>S.hwset[set].map((h,i)=>h&&topic(h.k,h.id)?{...h,i,tp:topic(h.k,h.id),ok:S.hw[set][i]===1||S.hw[set][i]===h.k+':'+h.id}:null).filter(Boolean);
 const hwAll=set=>{const L=hwList(set);return L.length>0&&L.every(x=>x.ok)};
 const hwDone=()=>SETS.every(([set])=>{const L=hwList(set);return !L.length||L.every(x=>x.ok)});
 const shopLocked=()=>!!S.shopLock&&!hwDone();
@@ -787,7 +806,8 @@ function shop(){const tabs=[['care','お世話'],['egg','生きもの'],['deco',
  return `<h2>${esc(S.name)}のお店</h2><p class="muted">今のコイン ${S.coins}枚。電車を買うと、勉強中に その電車が線路を走るよ。</p>
  <div class="tabs2">${tabs.map(([k,n])=>`<button data-st="${k}" aria-pressed="${shopTab===k}">${n}</button>`).join('')}</div><div class="items">${items}</div>`}
 
-function zukan(){const ownN=TRAINS.filter(t=>S.owned[t.id]).length;
+function zukan(){const pm=PARENT()?`<div class="notice" style="background:#eef6ff;border-color:var(--b);box-shadow:0 4px 0 var(--bD)"><span class="ic" style="font-size:26px">👨‍👩‍👦</span><span>この端末は <b>おうちの人用</b>です。勉強や お世話は 子どもの端末で します。設定は 下の「おうちの人へ」から 変えられます。</span></div>`:'';return pm+zukan0()}
+function zukan0(){const ownN=TRAINS.filter(t=>S.owned[t.id]).length;
  return `<h2>電車図かん（${ownN}/${TRAINS.length}）</h2><p class="muted">タップすると、勉強中に走る電車を選べるよ</p>
  <div class="items">${TRAINS.map(t=>S.owned[t.id]?`<button class="item ${S.train===t.id?'sel':''}" data-tr="${t.id}" style="text-align:left">${trainSVG(t.id)}<b>${t.n}</b><span class="muted">${S.train===t.id?'今走っている':'これにする'}</span></button>`:`<div class="item" style="opacity:.5"><svg viewBox="0 0 220 70"><text x="110" y="44" text-anchor="middle" font-size="30" fill="currentColor">？</text></svg><b>？？？</b><span class="muted">お店で ${t.p}枚</span></div>`).join('')}</div>
  <h2 style="margin-top:22px">生きもの図かん（${SP.filter(x=>S.spDone[x.id]).length}/${SP.length}）</h2><p class="muted">大人になるまで 育てると 図かんに 姿が のるよ（それまでは 卵の すがた）。ほかの種類は お店で 卵を買うと 育てられるよ</p>
@@ -1023,7 +1043,7 @@ function previewQ(kind,id,tp){$('#tabs').hidden=true;scrollTo(0,0);const N=kind=
  <p class="muted">とちゅうで「おわる」を おしても、それまでに 正解した分の コインは もらえるよ</p>
  <div class="row" style="justify-content:center"><button class="btn alt" data-go="study">やめておく</button><button class="btn" data-s="${kind}" data-l="${id}" data-ok="1">はじめる</button></div></div>`}
 function recordDay(total,firstOK){const dd=today(),first=!S.days[dd],r=S.days[dd]||{n:0,q:0};r.n++;r.q+=Q.ok;r.list=r.list||{};const lk=Q.kind+':'+Q.topic,e=r.list[lk]||{c:0,q:0};e.c++;e.q+=Q.ok;e.n=(e.n||0)+total;e.f=(e.f||0)+firstOK;r.list[lk]=e;S.days[dd]=r;return first}
-function partialEnd(){lastEnd=Date.now();const yen=Q.units*S.yen[Q.t],cur=Q.items&&Q.items[Q.i],ans=Q.kind==='masu'?Q.N:Math.min(Q.i+((Q.kind==='kanji'||Q.kind==='sansu')?(Q.lock?1:0):(cur&&cur.st?1:0)),Q.items.filter(x=>!x.re).length);S.allow+=yen;recordDay(ans,Q.kind==='masu'?Q.ok:Q.units);const st=streak();S.best=Math.max(S.best||0,st);
+function partialEnd(){lastEnd=Date.now();const yen=Q.units*S.yen[Q.t],cur=Q.items&&Q.items[Q.i],ans=Q.kind==='masu'?Q.N:Math.min(Q.i+((Q.kind==='kanji'||Q.kind==='sansu')?(Q.lock?1:0):(cur&&cur.st?1:0)),Q.items.filter(x=>!x.re).length);S.earned=(S.earned||0)+yen;S.allow=allowNow();recordDay(ans,Q.kind==='masu'?Q.ok:Q.units);const st=streak();S.best=Math.max(S.best||0,st);
  const oldC=S.coins;S.coins+=Q.earn;const nb=checkBadges();save();head();const earn=Q.earn;Q=null;
  $('#view').innerHTML=`<div class="qcard center"><h2>ここまで がんばったね！</h2><div class="row" style="justify-content:center;gap:12px"><span class="cn" style="width:44px;height:44px"></span><span class="big">+${earn}</span></div><p style="font-weight:800">おこづかい +${yen}円</p><p class="muted">つづきは また 今度 やろう</p><div class="row" style="justify-content:center"><button class="btn" data-go="home">お世話しに行く</button><button class="btn alt" data-go="study">勉強に もどる</button></div></div>`;flyCoins($('.qcard .big'),oldC,S.coins);showBadges(nb)}
 function breakCard(){if(!S.ease.brk||!studyStart)return '';const m=Math.floor((Date.now()-studyStart)/60000);if(m<S.ease.brk)return '';
@@ -1058,11 +1078,11 @@ function finish(){lastEnd=Date.now();const total=Q.kind==='masu'?Q.N:Q.items.fil
  const pf=Q.kind==='masu'?Q.ok===Q.N:Q.items.length===total;
  let bonus=0;if((Q.kind==='kanji'||Q.kind==='sansu')&&pf){bonus=3;Q.earn+=3}
  const dd=today(),firstToday=!S.days[dd];
- const yen=Q.units*S.yen[Q.t];S.allow+=yen;
+ const yen=Q.units*S.yen[Q.t];S.earned=(S.earned||0)+yen;S.allow=allowNow();
  recordDay(total,Q.kind==='masu'?Q.ok:Q.units);
  const st=streak();S.best=Math.max(S.best||0,st);const sb=firstToday?sbOf(st):0;Q.earn+=sb;
  if(pf)S.perf[Q.kind]=(S.perf[Q.kind]||0)+1;
- const oldC=S.coins;S.coins+=Q.earn;for(const set of ['am','pm'])S.hwset[set].forEach((h,i)=>{if(h&&h.k===Q.kind&&h.id===Q.topic)S.hw[set][i]=1});const nb=checkBadges();save();head();const k=Q.kind,l=Q.topic;
+ const oldC=S.coins;S.coins+=Q.earn;for(const set of ['am','pm'])S.hwset[set].forEach((h,i)=>{if(h&&h.k===Q.kind&&h.id===Q.topic)S.hw[set][i]=h.k+':'+h.id});const nb=checkBadges();save();head();const k=Q.kind,l=Q.topic;
  const msg=Q.kind==='masu'?`${Q.ok}/${Q.N} 正解${S.ease.noTime?'':`・${Q.time}秒`}`:Q.items.length===total?'全問 一発で 正解！':`まちがえた ${first}問も、最後に やり直したね`;
  const stLine=sb?`<p class="notice" style="justify-content:center">🔥 ${st}日 つづけて勉強！ ボーナス +${sb}枚</p>`:firstToday&&st>=2?`<p>🔥 今日で ${st}日 つづいているよ（次のボーナスは ${nextMs(st)}日目）</p>`:'';
  $('#view').innerHTML=`<div class="qcard center"><h2>おつかれさま！</h2><div class="row" style="justify-content:center;gap:12px"><span class="cn" style="width:44px;height:44px"></span><span class="big">+${Q.earn}</span></div>
@@ -1098,14 +1118,15 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='hcheck')return hcheck();
  if(a==='finish')return finish();
  if(a==='copy'){S.lastBk=today();save();const ta=$('#bk');try{navigator.clipboard.writeText(ta.value).then(()=>toast('コピーしたよ'),()=>{ta.select();toast('選んだので コピーしてね')})}catch(err){ta.select()}return}
- if(a==='load'){if(!unlocked)return;try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));const pk=S.pin;S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.pin=pk;migrate();fixState();save();toast('読みこんだよ');render()}catch(err){toast('コードが ちがうみたい')}return}
- if(a==='setpin'){const p1=$('#pin1').value,p2=$('#pin2').value;if(!pinOK(p1)){$('#pmsg').textContent='4〜8けたの数字にしてください';return}if(p1!==p2){$('#pmsg').textContent='2回の入力が ちがいます';return}S.pin=hashPin(p1);unlocked=true;save();toast('パスワードを決めました');return render()}
+ if(a==='load'){if(!unlocked)return;try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));const pk=S.pin;S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.pin=pk;migrate();fixState();saveCfg();toast('読みこんだよ');render()}catch(err){toast('コードが ちがうみたい')}return}
+ if(a==='setpin'){const p1=$('#pin1').value,p2=$('#pin2').value;if(!pinOK(p1)){$('#pmsg').textContent='4〜8けたの数字にしてください';return}if(p1!==p2){$('#pmsg').textContent='2回の入力が ちがいます';return}S.pin=hashPin(p1);unlocked=true;saveCfg();toast('パスワードを決めました');return render()}
  if(a==='unlock'){if(hashPin($('#pinIn').value)===S.pin){unlocked=true;return render()}$('#pmsg').textContent='パスワードが ちがいます';$('#pinIn').value='';return}
  if(a==='lock'){unlocked=false;resetArm=false;payArm=false;return render()}
- if(a==='chpin'){if(!unlocked)return;const p=$('#pinNew').value;if(!pinOK(p)){$('#pmsg').textContent='4〜8けたの数字にしてください';return}S.pin=hashPin(p);save();toast('パスワードを変えました');return render()}
+ if(a==='chpin'){if(!unlocked)return;const p=$('#pinNew').value;if(!pinOK(p)){$('#pmsg').textContent='4〜8けたの数字にしてください';return}S.pin=hashPin(p);saveCfg();toast('パスワードを変えました');return render()}
  if(d.day){calSel=d.day;return render()}
  if(a==='calPrev'){calM--;return render()}if(a==='calNext'){if(calM<0)calM++;return render()}
  if(a==='brk')return startBreak();
+ if(a==='pmode'){if(!unlocked)return;try{if(PARENT())localStorage.removeItem('kabuto-role');else localStorage.setItem('kabuto-role','parent')}catch(e){}hello='';toast(PARENT()?'おうちの人用に しました':'子どもも使える端末に もどしました');return render()}
  if(a==='syconn'){if(!unlocked)return;connect({u:$('#syu').value.trim(),k:$('#syk').value.trim()});return}
  if(a==='syconn2'){if(!unlocked)return;try{const c=JSON.parse(decodeURIComponent(escape(atob($('#sypaste').value.trim()))));connect(c)}catch(e){$('#symsg').textContent='コードが ちがうようです'}return}
  if(a==='syremote'){if(!unlocked||!pending)return;applyRemote(pending.data);pending=null;save();toast('クラウドの記録を 入れました');render();return}
@@ -1113,16 +1134,16 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='sycopy'){const ta=$('#sycode');try{navigator.clipboard.writeText(ta.value).then(()=>toast('コピーしたよ'),()=>{ta.select()})}catch(e){ta.select()}return}
  if(a==='synow'){pull().then(render);return}
  if(a==='syoff'){if(!unlocked)return;if(!syoffArm){syoffArm=true;return render()}syoffArm=false;SY=null;pending=null;localStorage.removeItem(SYK);syncSt='off';syncChip();toast('同期を やめました（この端末の記録は 残ります）');return render()}
- if(a==='easeAll'){if(!unlocked)return;S.ease={few:1,noTime:1,calm:1,preview:1,brk:15};save();toast('おすすめ設定に したよ');return render()}
- if(a==='easeOff'){if(!unlocked)return;S.ease={few:0,noTime:0,calm:0,preview:0,brk:0};save();toast('もとの設定に もどしたよ');return render()}
+ if(a==='easeAll'){if(!unlocked)return;S.ease={few:1,noTime:1,calm:1,preview:1,brk:15};saveCfg();toast('おすすめ設定に したよ');return render()}
+ if(a==='easeOff'){if(!unlocked)return;S.ease={few:0,noTime:0,calm:0,preview:0,brk:0};saveCfg();toast('もとの設定に もどしたよ');return render()}
  if(a==='hideHello'){hello='';return render()}
  if(a==='bkHide'){S.bkHide=today();save();return render()}
  if(a==='bkGo'){go('zukan');const el=$('#parent');if(el)el.scrollIntoView({behavior:MO()?'auto':'smooth'});return}
- if(a==='pay'){if(!unlocked)return;if(!payArm){payArm=true;return render()}payArm=false;S.paid+=S.allow;S.allow=0;save();toast('わたした分を 記録したよ');return render()}
+ if(a==='pay'){if(!unlocked)return;if(!payArm){payArm=true;return render()}payArm=false;S.paid=(S.paid||0)+allowNow();saveCfg();toast('わたした分を 記録したよ');return render()}
  if(a==='coin5'){if(!unlocked)return;S.coins+=5;save();toast('コインを5枚 あげたよ');return render()}
- if(a==='reset'){if(!unlocked)return;if(!resetArm){resetArm=true;return render()}resetArm=false;const pk=S.pin;S=JSON.parse(JSON.stringify(DEF));S.pin=pk;S.hwset=JSON.parse(JSON.stringify(DEFHW));S.login=today();S.hw={d:today(),am:[],pm:[],got:{}};S.lastFeed=today();save();toast('リセットしたよ');return go('home')}
+ if(a==='reset'){if(!unlocked)return;if(!resetArm){resetArm=true;return render()}resetArm=false;const pk=S.pin;S=JSON.parse(JSON.stringify(DEF));S.pin=pk;S.hwset=JSON.parse(JSON.stringify(DEFHW));S.login=today();S.hw={d:today(),am:[],pm:[],got:{}};S.lastFeed=today();saveCfg();toast('リセットしたよ');return go('home')}
 });
-document.addEventListener('change',e=>{const hi=e.target.dataset&&e.target.dataset.hw;if(hi!==undefined){if(!unlocked)return;const v=e.target.value,[set,ix]=hi.split(':');S.hwset[set][+ix]=v?{k:v.split(':')[0],id:v.split(':')[1]}:null;S.hw[set][+ix]=0;save();toast('宿題を変えたよ');return render()}const y=e.target.dataset&&e.target.dataset.yen;if(y!==undefined){if(!unlocked)return;S.yen[+y]=Math.max(0,Math.min(1000,Math.floor(+e.target.value||0)));save();toast('金額を 保存したよ');return render()}const ez=e.target.dataset&&e.target.dataset.ease;if(ez!==undefined){if(!unlocked)return;S.ease[ez]=ez==='brk'?+e.target.value:(e.target.checked?1:0);save();toast('設定を 変えたよ');return render()}if(e.target.id==='shopLock'){if(!unlocked)return;S.shopLock=e.target.checked?1:0;save();toast(S.shopLock?'宿題が終わるまで お店は お休み':'お店は いつでも 使えます');return render()}if(e.target.id==='nm'){S.name=e.target.value.trim()||'カブ太';save();head()}});
+document.addEventListener('change',e=>{const hi=e.target.dataset&&e.target.dataset.hw;if(hi!==undefined){if(!unlocked)return;const v=e.target.value,[set,ix]=hi.split(':');S.hwset[set][+ix]=v?{k:v.split(':')[0],id:v.split(':')[1]}:null;S.hw[set][+ix]=0;saveCfg();toast('宿題を変えたよ');return render()}const y=e.target.dataset&&e.target.dataset.yen;if(y!==undefined){if(!unlocked)return;S.yen[+y]=Math.max(0,Math.min(1000,Math.floor(+e.target.value||0)));saveCfg();toast('金額を 保存したよ');return render()}const ez=e.target.dataset&&e.target.dataset.ease;if(ez!==undefined){if(!unlocked)return;S.ease[ez]=ez==='brk'?+e.target.value:(e.target.checked?1:0);saveCfg();toast('設定を 変えたよ');return render()}if(e.target.id==='shopLock'){if(!unlocked)return;S.shopLock=e.target.checked?1:0;saveCfg();toast(S.shopLock?'宿題が終わるまで お店は お休み':'お店は いつでも 使えます');return render()}if(e.target.id==='nm'){S.name=e.target.value.trim()||'カブ太';save();head()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='password'){const b=e.target.parentElement.querySelector('button');if(b)b.click();return}if(!Q||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(/^[0-9]$/.test(e.key))key(e.key);if(e.key==='Backspace')key('bs');
  if(Q&&(Q.kind==='kanji'||Q.kind==='sansu')&&/^[1-4]$/.test(e.key)&&!Q.lock)answerK(+e.key-1)});
 checkBadges();save();render();
