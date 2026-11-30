@@ -255,7 +255,7 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
 <body>
 <header class="top">
   <div class="brand"><span id="hdName">カブ太</span>のお世話帳</div>
-  <div class="wallet">
+  <div class="wallet"><span class="chip c4" id="syncChip" hidden style="padding:3px 10px;font-size:14px"></span>
     <span class="chip c1"><span class="cn"></span><b id="hdCoin">0</b><small>コイン</small></span>
     <span class="chip c2"><span class="ico">🍯</span><b id="hdFood">0</b><small>お世話</small></span>
     <span class="chip c3"><span class="ico">💴</span><b id="hdYen">0</b><small>円</small></span>
@@ -492,10 +492,12 @@ const DEF={coins:0,food:2,feeds:0,name:'カブ太',deco:{},owned:{romen:1},train
 let S;
 try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 S.yen=Array.isArray(S.yen)&&S.yen.length===3?S.yen:[1,3,5];migrate();S.deco=S.deco||{};S.owned=S.owned||{romen:1};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{schedulePush()}catch(e){}};
 let hello='';
-if(S.hw.d!==today())S.hw={d:today(),am:[],pm:[],got:{}};
-if(S.login!==today()){S.login=today();S.coins+=1;hello='ログインボーナス！ コインを1枚 もらったよ'}
+const loadTs=S.ts||0;
+function dailyInit(){if(!S.hw||S.hw.d!==today())S.hw={d:today(),am:[],pm:[],got:{}};
+ if(S.login!==today()){S.login=today();S.coins+=1;hello='ログインボーナス！ コインを1枚 もらったよ'}}
+dailyInit();
 save();
 
 const stage=()=>{let i=0;STG().forEach((s,k)=>{if(S.feeds>=s.at)i=k});return i};
@@ -674,6 +676,44 @@ function trainSVG(id){const W='<circle r="7" fill="#333"/>';const wh=xs=>xs.map(
  return `<svg viewBox="0 0 220 70" aria-hidden="true">${b}</svg>`}
 function decoSVG(id){const s=S.deco;const one={};one[id]=1;const keep=S.deco;S.deco=one;const sv=scene().replace('class="scene"','class="scene" preserveAspectRatio="xMidYMid slice"');S.deco=keep;return sv}
 
+/* ---------- 端末のあいだで共有（Googleスプレッドシート） ---------- */
+const SYK='kabuto-sync';
+let SY=null;try{SY=JSON.parse(localStorage.getItem(SYK)||'null')}catch(e){}
+let syncSt=SY?'busy':'off',syncAt=0,pushT=null,pending=null,syncErr='';
+function syncChip(){const c=$('#syncChip');if(!c)return;c.hidden=!SY;c.textContent=syncSt==='ok'?'☁️✓':syncSt==='busy'?'☁️…':'☁️✕';c.title=syncSt==='ok'?'同期ずみ':syncSt==='busy'?'同期中':'同期できません（電波を確認）'}
+async function api(action,data,cfg){cfg=cfg||SY;if(!cfg)throw new Error('no');
+ const r=action==='get'?await fetch(`${cfg.u}?action=get&key=${encodeURIComponent(cfg.k)}&t=${Date.now()}`):await fetch(cfg.u,{method:'POST',body:JSON.stringify({action:'put',key:cfg.k,data})});
+ const j=await r.json();if(!j.ok)throw new Error(j.err||'ng');return j}
+function schedulePush(){if(!SY)return;clearTimeout(pushT);pushT=setTimeout(push,2500)}
+async function push(){if(!SY)return;syncSt='busy';syncChip();try{await api('put',S);syncSt='ok';syncAt=Date.now()}catch(e){syncSt='err';syncErr=String(e.message||e)}syncChip()}
+function applyRemote(d){const pk=S.pin;S=Object.assign(JSON.parse(JSON.stringify(DEF)),d);if(!S.pin)S.pin=pk;migrate();fixState();dailyInit();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+async function pull(base){if(!SY)return;if(Q)return;syncSt='busy';syncChip();
+ try{const j=await api('get');syncAt=Date.now();
+  if(j.data&&(j.ts||0)>(base!==undefined?base:(S.ts||0))){if(Q){syncSt='ok';syncChip();return}applyRemote(j.data);save();checkBadges();render()}
+  else if(!j.data||(S.ts||0)>(j.ts||0))await push();
+  syncSt='ok'}catch(e){syncSt='err';syncErr=String(e.message||e)}syncChip()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY&&!Q)pull()});
+setInterval(()=>{if(SY&&!Q&&document.visibilityState==='visible')pull()},90000);
+const syncCode=()=>btoa(unescape(encodeURIComponent(JSON.stringify(SY))));
+function syncArea(){const head='<details open><summary>端末のあいだで共有（自動同期）</summary>';
+ if(pending)return head+`<p><b>クラウドに 記録が あります。</b>どちらを使いますか？</p><p class="muted">クラウドの記録：最後の保存 ${pending.ts?new Date(pending.ts).toLocaleString('ja-JP'):'不明'}</p>
+ <div class="row"><button class="btn" data-a="syremote">クラウドの記録を この端末に入れる</button><button class="btn alt" data-a="sylocal">${sylocalArm?'本当に 上書きする？もう一度おす':'この端末の記録で クラウドを上書き'}</button></div></details>`;
+ if(SY)return head+`<p>☁️ <b>${syncSt==='ok'?'同期しています':syncSt==='busy'?'同期中…':'同期できていません'}</b>${syncAt?`<br><small class="muted">最後の同期：${new Date(syncAt).toLocaleString('ja-JP')}</small>`:''}${syncSt==='err'?`<br><small class="muted">電波のよい場所で もう一度 試してください（${esc(syncErr)}）</small>`:''}</p>
+ <p class="muted">ほかの端末を つなぐときは、下の「つなぎ方コード」を コピーして、その端末の 同じ場所に 貼りつけてください。同じ時間に 2台で 勉強すると、あとから保存した方の記録が 残ります。</p>
+ <textarea id="sycode" readonly aria-label="つなぎ方コード">${esc(syncCode())}</textarea>
+ <div class="row"><button class="btn alt" data-a="sycopy">コードをコピー</button><button class="btn alt" data-a="synow">今すぐ同期</button><button class="btn alt" data-a="syoff" style="color:var(--ng)">${syoffArm?'本当に やめる？もう一度おす':'同期をやめる'}</button></div></details>`;
+ return head+`<p class="muted">Googleスプレッドシートを保存先にして、スマホ・タブレットなど 何台でも 同じ記録を 使えます。最初に 保存先を作る準備が いります（手順は Claude に聞いてください）。</p>
+ <label class="muted">保存先のURL（https://script.google.com/…/exec）<input id="syu" style="width:100%;font:inherit;padding:8px;border-radius:10px;border:2px solid var(--line)" placeholder="https://script.google.com/macros/s/…/exec"></label>
+ <label class="muted">合言葉<input id="syk" style="width:100%;font:inherit;padding:8px;border-radius:10px;border:2px solid var(--line)"></label>
+ <div class="row" style="margin-top:8px"><button class="btn" data-a="syconn">つなぐ</button></div>
+ <p class="muted" style="margin-top:12px">2台目からは、1台目の「つなぎ方コード」を ここに 貼りつけるだけで つながります。</p>
+ <textarea id="sypaste" aria-label="つなぎ方コードを貼りつける" placeholder="つなぎ方コード"></textarea><div class="row"><button class="btn alt" data-a="syconn2">コードで つなぐ</button></div><p class="muted" id="symsg"></p></details>`}
+let syoffArm=false,sylocalArm=false;
+async function connect(cfg){const m=$('#symsg');if(m)m.textContent='つないでいます…';
+ try{if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(cfg.u))throw new Error('URLが ちがうようです');const j=await api('get',null,cfg);SY=cfg;localStorage.setItem(SYK,JSON.stringify(SY));
+  if(j.data){pending={ts:j.ts,data:j.data};render()}else{await push();toast('つながりました！');render()}}
+ catch(e){if(m)m.textContent='つなげませんでした：'+(e.message||e)+'（URLと合言葉、ウェブアプリの「アクセスできるユーザー：全員」を確認してください）'}}
+
 /* ---------- UIアニメ ---------- */
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MO=()=>RMQ||!!(S.ease&&S.ease.calm);
@@ -700,8 +740,8 @@ function sparkle(){if(MO())return;const sc=$('.scene');if(!sc)return;const r=sc.
 let view='home',shopTab='care';
 function head(){$('#hdName').textContent=S.name;$('#hdCoin').textContent=S.coins;$('#hdFood').textContent=S.food;$('#hdYen').textContent=S.allow}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2400)}
-function go(v){view=v;Q=null;unlocked=false;resetArm=false;payArm=false;relArm=false;$('#tabs').hidden=false;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));render();scrollTo(0,0);if(!MO())$('#view').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
-function render(){document.body.classList.toggle('calm',!!(S.ease&&S.ease.calm));head();const f={home,study,shop,zukan}[view];$('#view').innerHTML=f()}
+function go(v){view=v;Q=null;unlocked=false;resetArm=false;payArm=false;relArm=false;syoffArm=false;sylocalArm=false;$('#tabs').hidden=false;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));render();scrollTo(0,0);if(!MO())$('#view').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
+function render(){syncChip();document.body.classList.toggle('calm',!!(S.ease&&S.ease.calm));head();const f={home,study,shop,zukan}[view];$('#view').innerHTML=f()}
 
 const hwList=set=>S.hwset[set].map((h,i)=>h&&topic(h.k,h.id)?{...h,i,tp:topic(h.k,h.id),ok:!!S.hw[set][i]}:null).filter(Boolean);
 const hwAll=set=>{const L=hwList(set);return L.length>0&&L.every(x=>x.ok)};
@@ -793,6 +833,7 @@ function parentArea(){const I=(id,ph)=>`<input type="password" inputmode="numeri
  <p class="muted">「次はこれ！」ボタン、途中で「おわる」を押しても それまでの分がもらえること、まちがえたときの「おしい！」は、いつも 使えます。</p></details>
  <details open><summary>お店のルール</summary><label class="row" style="gap:10px;min-height:44px"><input type="checkbox" id="shopLock" ${S.shopLock?'checked':''} style="width:24px;height:24px"> 宿題が 全部 終わるまで お店を 使えないようにする</label><p class="muted">オンにすると、その日の朝と夜の宿題が 全部終わるまで お店では 買い物ができません。</p></details>
  <details open><summary>毎日のしゅくだい</summary><p class="muted">朝と夜で、それぞれ4つまで選べます。変えると、その日のその欄は「まだ」にもどります。</p>${SETS.map(([set,title])=>`<h3 style="margin-top:12px">${title}</h3><div class="lv">${[0,1,2,3].map(i=>{const cur=S.hwset[set][i];return `<select data-hw="${set}:${i}" aria-label="${title}${i+1}" style="font:inherit;font-size:17px;min-height:44px;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%"><option value="">なし</option>${Object.keys(TOP).map(k=>`<optgroup label="${KN[k]}">${TOP[k].filter(x=>!x.weak).map(x=>`<option value="${k}:${x.id}" ${cur&&cur.k===k&&cur.id===x.id?'selected':''}>${KN[k]}：${x.n}</option>`).join('')}</optgroup>`).join('')}</select>`}).join('')}</div>`).join('')}</details>
+ ${syncArea()}
  <details><summary>データの引っこし・リセット</summary><p class="muted">データはこの端末のブラウザに保存されます。別の端末に移すときは、下のコードをコピーして、移した先の「読みこむ」に貼りつけてください。</p>
  <textarea id="bk" aria-label="バックアップコード">${esc(btoa(unescape(encodeURIComponent(JSON.stringify(S)))))}</textarea>
  <div class="row"><button class="btn alt" data-a="copy">コピー</button><button class="btn alt" data-a="load">読みこむ</button><button class="btn alt" data-a="coin5">コインを5枚 あげる</button><button class="btn alt" data-a="reset" style="color:var(--ng)">${resetArm?'本当に消す？もう一度おす':'全部リセット'}</button></div></details>
@@ -1065,6 +1106,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.day){calSel=d.day;return render()}
  if(a==='calPrev'){calM--;return render()}if(a==='calNext'){if(calM<0)calM++;return render()}
  if(a==='brk')return startBreak();
+ if(a==='syconn'){if(!unlocked)return;connect({u:$('#syu').value.trim(),k:$('#syk').value.trim()});return}
+ if(a==='syconn2'){if(!unlocked)return;try{const c=JSON.parse(decodeURIComponent(escape(atob($('#sypaste').value.trim()))));connect(c)}catch(e){$('#symsg').textContent='コードが ちがうようです'}return}
+ if(a==='syremote'){if(!unlocked||!pending)return;applyRemote(pending.data);pending=null;save();toast('クラウドの記録を 入れました');render();return}
+ if(a==='sylocal'){if(!unlocked||!pending)return;if(!sylocalArm){sylocalArm=true;return render()}sylocalArm=false;pending=null;save();push();toast('この端末の記録で 上書きしました');return render()}
+ if(a==='sycopy'){const ta=$('#sycode');try{navigator.clipboard.writeText(ta.value).then(()=>toast('コピーしたよ'),()=>{ta.select()})}catch(e){ta.select()}return}
+ if(a==='synow'){pull().then(render);return}
+ if(a==='syoff'){if(!unlocked)return;if(!syoffArm){syoffArm=true;return render()}syoffArm=false;SY=null;pending=null;localStorage.removeItem(SYK);syncSt='off';syncChip();toast('同期を やめました（この端末の記録は 残ります）');return render()}
  if(a==='easeAll'){if(!unlocked)return;S.ease={few:1,noTime:1,calm:1,preview:1,brk:15};save();toast('おすすめ設定に したよ');return render()}
  if(a==='easeOff'){if(!unlocked)return;S.ease={few:0,noTime:0,calm:0,preview:0,brk:0};save();toast('もとの設定に もどしたよ');return render()}
  if(a==='hideHello'){hello='';return render()}
@@ -1078,6 +1126,7 @@ document.addEventListener('change',e=>{const hi=e.target.dataset&&e.target.datas
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='password'){const b=e.target.parentElement.querySelector('button');if(b)b.click();return}if(!Q||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(/^[0-9]$/.test(e.key))key(e.key);if(e.key==='Backspace')key('bs');
  if(Q&&(Q.kind==='kanji'||Q.kind==='sansu')&&/^[1-4]$/.test(e.key)&&!Q.lock)answerK(+e.key-1)});
 checkBadges();save();render();
+if(SY)pull(loadTs);
 }
 </script>
 </body>
