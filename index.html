@@ -104,6 +104,7 @@ h2{font-size:22px;margin:0 0 8px;line-height:1.3}h3{font-size:18px;margin:0 0 6p
 .hs .c.tl{border-top:3px solid var(--ink);padding-top:3px}
 .hs .rl{font-size:.5em;text-align:right;padding-right:6px;white-space:nowrap;flex:none}
 .tabs[hidden]{display:none}
+.chip[hidden]{display:none}
 .pmode .tabs button:not([data-v=zukan]){display:none}
 .pmode #hdFood,.pmode .chip.c2{display:none}
 .hs .memo{width:100%;height:100%;border:2px dashed var(--line);border-radius:6px;font-size:.5em;font-weight:700;color:var(--ng);display:grid;place-items:center;padding:0}
@@ -158,6 +159,7 @@ textarea{width:100%;min-height:80px;font:14px monospace;border-radius:10px;borde
 .crepick button.sel{border-color:var(--coin)}
 .crepick button.lock{opacity:.7}.crepick button small{font-size:11px;color:var(--sub)}
 .crepick svg{width:100%;height:44px}
+.fig svg{display:block;width:100%;max-width:360px;height:auto;margin:10px auto 0;background:#fff;border-radius:18px;box-shadow:inset 0 0 0 2px var(--line)}
 .sent.sq{font-size:clamp(20px,4.4vw,30px);line-height:1.6}
 .choices.sm button{font-size:clamp(17px,3.8vw,24px);padding:6px 8px}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 .12em;font-size:.85em}
@@ -449,7 +451,7 @@ const TOP={kanji:[{id:'kweak',n:'苦手な漢字',t:1,weak:1},{id:'k6',n:'6年�
  anzan:[{id:'aweak',n:'苦手な暗算',t:1,weak:1},{id:'amushi',n:'虫食い割り算（余りあり）',t:2},{id:'amushin',n:'虫食い割り算（余りなし）',t:1},{id:'amushim',n:'虫食い割り算（混合）',t:2},{id:'amix',n:'まぜまぜ計算',t:1},{id:'aadd',n:'足し算',t:0},{id:'asub',n:'引き算',t:0},{id:'amul',n:'かけ算（九九）',t:1},{id:'adiv',n:'割り算（余りなし）',t:1},{id:'adivr',n:'割り算（余りあり）',t:2},{id:'adivm',n:'割り算（混合）',t:2}],
  masu:[{id:'mx',n:'かけ算（九九）',t:2},{id:'ms',n:'引き算',t:1},{id:'ma',n:'足し算',t:0}],
  hissan:[{id:'hweak',n:'苦手な筆算',t:2,weak:1},{id:'add2',n:'2けた＋2けた',t:0},{id:'sub2',n:'2けた−2けた',t:0},{id:'mix3',n:'3けたの＋−・かけ算',t:1},{id:'mul22',n:'2けた×2けた',t:2},{id:'div1n',n:'÷1けた（余りなし）',t:2},{id:'div1r',n:'÷1けた（余りあり）',t:2},{id:'div1',n:'÷1けた（混合）',t:2},{id:'div22n',n:'2けた÷2けた（余りなし）',t:2},{id:'div22r',n:'2けた÷2けた（余りあり）',t:2},{id:'div22',n:'2けた÷2けた（混合）',t:2},{id:'div32n',n:'3けた÷2けた（余りなし）',t:2},{id:'div32r',n:'3けた÷2けた（余りあり）',t:2},{id:'div32',n:'3けた÷2けた（混合）',t:2}],
- sansu:[{id:'sweak',n:'苦手な算数',t:1,weak:1},{id:'stime',n:'時刻と時間',t:1},{id:'sunit',n:'長さ・重さ・かさの単位',t:1},{id:'sdec',n:'小数',t:1},{id:'sfrac',n:'分数',t:1},{id:'sword',n:'文章題',t:2},{id:'smix',n:'いろいろまぜて',t:2}]};
+ sansu:[{id:'sweak',n:'苦手な算数',t:1,weak:1},{id:'stime',n:'時刻と時間',t:1},{id:'sunit',n:'長さ・重さ・かさの単位',t:1},{id:'sdec',n:'小数',t:1},{id:'sfrac',n:'分数',t:1},{id:'sword',n:'文章題',t:2},{id:'sfml',n:'公式を覚える',t:1},{id:'sfmc',n:'公式を使う',t:2},{id:'sc_a',n:'公式：面積',t:1},{id:'sc_c',n:'公式：長さ',t:1},{id:'sc_v',n:'公式：体積',t:1},{id:'sc_s',n:'公式：速さ',t:2},{id:'sc_r',n:'公式：割合',t:2},{id:'sc_m',n:'公式：平均',t:1},{id:'smix',n:'いろいろまぜて',t:2}]};
 const KN={kanji:'漢字',anzan:'暗算',masu:'マス計算',hissan:'筆算',sansu:'算数'};
 const topic=(k,id)=>(TOP[k]||[]).find(x=>x.id===id);
 const DEFHW={am:[{k:'anzan',id:'amushi'},{k:'kanji',id:'k6'}],pm:[{k:'hissan',id:'add2'},{k:'hissan',id:'div22'},{k:'kanji',id:'k6'}]};
@@ -796,7 +798,7 @@ function study(){const unit={kanji:t=>`1問 ${K[t]}枚`,sansu:t=>`1問 ${K[t]}�
  const btn=(k,tp)=>{const wc=tp.weak?wkCount(k):0;return `<button data-s="${k}" data-l="${tp.id}" class="${tp.weak?'rev':''}" ${tp.weak&&!wc?'disabled':''}><span>${tp.weak?'🔁 ':''}${tp.n}${tp.weak?`（${wc}問）`:''}<small>${tp.weak?(wc?'まちがえた問題が たまっているよ。2回つづけて 正解すると 消えるよ':'まだ ないよ'):TN[tp.t]}</small></span><span class="pill" style="flex-direction:column;align-items:flex-end;gap:0"><span class="pill"><span class="cn"></span>${unit[k](tp.t)}</span><small>1問 ${S.yen[tp.t]}円</small></span></button>`};
  const c=(k,d)=>`<section class="card"><h2>${KN[k]}</h2><p class="muted">${d}</p><div class="lv">${TOP[k].map(tp=>btn(k,tp)).join('')}</div></section>`;
  return `${SETS.map(([set,title])=>{const L=hwList(set);return L.length?`<section class="card" style="margin-bottom:16px"><h2>${title}</h2><div class="lv">${L.map(x=>x.ok?`<div class="muted" style="padding:8px 14px">✓ ${KN[x.k]}：${x.tp.n}（できた）</div>`:btn(x.k,x.tp).replace('<span>',`<span>${KN[x.k]}：`)).join('')}</div></section>`:''}).join('')}
- <div class="study">${c('anzan','筆算を使わずに 頭で計算。10問。余りがないときは 余りのマスは空のままでOK')}${c('kanji','読みと書きの4たく10問。まちがえた問題は 最後に もう一回出るよ')}${c('hissan','5問。割り算は 余りも入れよう（余りがないときは 空のままでOK）')}${c('masu','5×5の25マス。タイムも計るよ')}${c('sansu','4たく10問。時刻・単位・小数・分数・文章題')}</div>`}
+ <div class="study">${c('anzan','筆算を使わずに 頭で計算。10問。余りがないときは 余りのマスは空のままでOK')}${c('kanji','読みと書きの4たく10問。まちがえた問題は 最後に もう一回出るよ')}${c('hissan','5問。割り算は 余りも入れよう（余りがないときは 空のままでOK）')}${c('masu','5×5の25マス。タイムも計るよ')}${c('sansu','4たく10問。時刻・単位・小数・分数・文章題・公式')}</div>`}
 function shop(){const tabs=[['care','お世話'],['egg','生きもの'],['deco','かざり'],['train','電車']];let items='';
  if(shopLocked())return `<h2>${esc(S.name)}のお店</h2><section class="card center"><div style="font-size:48px">🏪💤</div><h2>宿題が 終わったら お店が 開くよ</h2>${SETS.map(([set,title])=>{const L=hwList(set);return L.length?`<h3 style="margin-top:12px">${title}</h3><ul class="hw" style="text-align:left">${L.map(x=>`<li><span>${KN[x.k]}：${x.tp.n}</span>${x.ok?'<span class="done">できた！</span>':`<button class="btn" style="min-height:40px;padding:4px 14px" data-s="${x.k}" data-l="${x.id}">やる</button>`}</li>`).join('')}</ul>`:''}).join('')}</section>`;
  if(shopTab==='care')items=CARE.map(it=>`<div class="item"><svg viewBox="0 0 220 80"><rect x="80" y="20" width="60" height="44" rx="8" fill="#e9c46a"/><rect x="80" y="14" width="60" height="12" rx="4" fill="#c98d00"/><text x="110" y="52" text-anchor="middle" font-size="20" font-weight="900" fill="#3a2a00">×${it.q}</text></svg><b>${it.n}</b><span class="muted">${it.d}</span><button class="btn" data-buy="care:${it.id}" ${S.coins<it.p?'disabled':''}><span class="pill"><span class="cn"></span>${it.p}枚で買う</span></button></div>`).join('');
@@ -918,7 +920,62 @@ function mk(s,a,ws){const out=[];const okv=x=>x&&x!==a&&!out.includes(x)&&!/-|Na
  for(const w of shuf(ws)){const x=String(w);if(okv(x))out.push(x)}
  const m=a.match(/\d+/);for(let k=1;out.length<3&&m&&k<40;k++){const n=+m[0]+(k%2?Math.ceil(k/2):-Math.ceil(k/2));if(n<0)continue;const v=a.replace(/\d+/,String(n));if(okv(v))out.push(v)}
  return{kind:'c',s,a,w:out.slice(0,3)}}
-function genS(id){if(id==='smix')id=pick(['stime','sunit','sdec','sfrac','sword']);
+const FM=[['正方形の面積','1辺 × 1辺','a'],['長方形の面積','たて × 横','a'],['平行四辺形の面積','底辺 × 高さ','a'],['三角形の面積','底辺 × 高さ ÷ 2','a'],['台形の面積','（上底 ＋ 下底）× 高さ ÷ 2','a'],['ひし形の面積','対角線 × 対角線 ÷ 2','a'],['円の面積','半径 × 半径 × 3.14','a'],
+ ['円周の長さ','直径 × 3.14','c'],['長方形の周りの長さ','（たて ＋ 横）× 2','c'],['正方形の周りの長さ','1辺 × 4','c'],['立方体の体積','1辺 × 1辺 × 1辺','v'],['直方体の体積','たて × 横 × 高さ','v'],['角柱・円柱の体積','底面積 × 高さ','v'],
+ ['速さ','道のり ÷ 時間','s'],['道のり','速さ × 時間','s'],['時間','道のり ÷ 速さ','s'],['割合','比べる量 ÷ もとにする量','r'],['比べる量','もとにする量 × 割合','r'],['もとにする量','比べる量 ÷ 割合','r'],['平均','合計 ÷ 個数','m']];
+const FMX={a:['底辺 × 高さ × 2','半径 × 2 × 3.14','（上底 ＋ 下底）× 高さ','たて ＋ 横'],c:['半径 × 3.14','直径 × 直径 × 3.14','たて × 横 × 2','たて ＋ 横','1辺 × 1辺'],v:['たて × 横','底面積 ÷ 高さ','1辺 × 1辺 × 6'],s:['時間 ÷ 道のり','速さ ÷ 時間','道のり × 時間'],r:['もとにする量 ÷ 比べる量','比べる量 × 割合','割合 ÷ もとにする量'],m:['個数 ÷ 合計','合計 × 個数','合計 − 個数']};
+const H2=n=>{const a=Math.round(n*100),i=Math.floor(a/100),f=a%100;return f?`${i}.${String(f).padStart(2,'0').replace(/0$/,'')}`:String(i)};
+/* ---- 図形の絵 ---- */
+function figSVG(k,o){o=o||{};const W=280,H=170,st='fill="#dff3ff" stroke="#1e9bd6" stroke-width="2.5" stroke-linejoin="round"',ds='stroke="#ff5577" stroke-width="2.2" stroke-dasharray="5 4" fill="none"';
+ const T=(x,y,t,a,c)=>t?`<text x="${x}" y="${y}" text-anchor="${a||'middle'}" font-size="14" font-weight="800" fill="${c||'#26315c'}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-family="'M PLUS Rounded 1c',sans-serif">${t}</text>`:'';
+ const fit=(w,h,mw,mh)=>Math.min(mw/w,mh/h);let g='';
+ if(k==='rect'||k==='sq'){const a=o.a||5,b=o.b||(k==='sq'?a:8),s=fit(b,a,150,100),w=b*s,h=a*s,x=165-w/2,y=78-h/2;
+  g=`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${st}/>`+T(x-8,y+h/2+5,o.la,'end')+T(x+w/2,y+h+20,o.lb)}
+ else if(k==='tri'){const b=o.b||10,h=o.h||6,s=fit(b,h,170,100),w=b*s,hh=h*s,x=150-w/2,y=78-hh/2,ax=x+w*.32;
+  g=`<path d="M${x} ${y+hh} L${x+w} ${y+hh} L${ax} ${y} Z" ${st}/><path d="M${ax} ${y} V${y+hh}" ${ds}/><path d="M${ax} ${y+hh-9} h9 v9" stroke="#ff5577" stroke-width="1.6" fill="none"/>`+T(x+w/2,y+hh+20,o.lb)+T(ax+8,y+hh/2+5,o.lh,'start','#d9456a')}
+ else if(k==='para'){const b=o.b||8,h=o.h||5,s=fit(b*1.3,h,170,100),w=b*s,hh=h*s,off=w*.3,x=140-(w+off)/2,y=78-hh/2;
+  g=`<path d="M${x+off} ${y} L${x+off+w} ${y} L${x+w} ${y+hh} L${x} ${y+hh} Z" ${st}/><path d="M${x+off} ${y} V${y+hh}" ${ds}/>`+T(x+w/2,y+hh+20,o.lb)+T(x+off+8,y+hh/2+5,o.lh,'start','#d9456a')}
+ else if(k==='trap'){const a=o.a||4,c=o.c||8,h=o.h||5,s=fit(c,h,170,95),wa=a*s,wc=c*s,hh=h*s,x=150-wc/2,y=80-hh/2,tx=x+(wc-wa)*.35;
+  g=`<path d="M${tx} ${y} L${tx+wa} ${y} L${x+wc} ${y+hh} L${x} ${y+hh} Z" ${st}/><path d="M${tx} ${y} V${y+hh}" ${ds}/>`+T(tx+wa/2,y-8,o.lt)+T(x+wc/2,y+hh+20,o.lb)+T(tx+8,y+hh/2+5,o.lh,'start','#d9456a')}
+ else if(k==='rhom'){const cx=150,cy=82,rx=80,ry=55;g=`<path d="M${cx-rx} ${cy} L${cx} ${cy-ry} L${cx+rx} ${cy} L${cx} ${cy+ry} Z" ${st}/><path d="M${cx-rx} ${cy} H${cx+rx} M${cx} ${cy-ry} V${cy+ry}" ${ds}/>`+T(cx-rx/2,cy-8,o.l1,'middle','#d9456a')+T(cx+8,cy+ry/2+12,o.l2,'start','#d9456a')}
+ else if(k==='circ'){const cx=150,cy=82,r=62;g=`<circle cx="${cx}" cy="${cy}" r="${r}" ${st}/><circle cx="${cx}" cy="${cy}" r="3" fill="#26315c"/>`+(o.d?`<path d="M${cx-r} ${cy} H${cx+r}" ${ds}/>`+T(cx,cy-8,o.d,'middle','#d9456a'):`<path d="M${cx} ${cy} H${cx+r}" ${ds}/>`+T(cx+r/2,cy-8,o.r,'middle','#d9456a'))}
+ else if(k==='box'||k==='cube'){const A=o.a||4,B=o.b||(k==='cube'?A:6),C=o.c||(k==='cube'?A:3),s=fit(B+A*.5,C+A*.35,150,105),w=B*s,h=C*s,dx=A*s*.5,dy=A*s*.35,x=150-(w+dx)/2,y=88-(h-dy)/2;
+  g=`<path d="M${x} ${y} L${x+dx} ${y-dy} L${x+dx+w} ${y-dy} L${x+w} ${y} Z" fill="#c7e9fb" stroke="#1e9bd6" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x+w} ${y} L${x+w+dx} ${y-dy} L${x+w+dx} ${y-dy+h} L${x+w} ${y+h} Z" fill="#b2def6" stroke="#1e9bd6" stroke-width="2.5" stroke-linejoin="round"/><rect x="${x}" y="${y}" width="${w}" height="${h}" ${st}/>`
+   +T(x+w/2,y+h+20,o.lb)+T(x-8,y+h/2+5,o.lc,'end')+T(x+dx/2-8,y-dy/2-2,o.la,'end')}
+ else if(k==='cyl'){const cx=150,rx=55,ry=16,top=36,bot=128;g=`<path d="M${cx-rx} ${top} V${bot} A${rx} ${ry} 0 0 0 ${cx+rx} ${bot} V${top}" ${st}/><ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="#c7e9fb" stroke="#1e9bd6" stroke-width="2.5"/>`+T(cx,top+5,o.ls,'middle','#d9456a')+T(cx+rx+8,(top+bot)/2+5,o.lh,'start')}
+ else return '';
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="図">${g}</svg>`}
+const FIGW={'正方形の面積':['sq',{lb:'1辺'}],'正方形の周りの長さ':['sq',{lb:'1辺'}],'長方形の面積':['rect',{la:'たて',lb:'横'}],'長方形の周りの長さ':['rect',{la:'たて',lb:'横'}],'平行四辺形の面積':['para',{lb:'底辺',lh:'高さ'}],'三角形の面積':['tri',{lb:'底辺',lh:'高さ'}],
+ '台形の面積':['trap',{lt:'上底',lb:'下底',lh:'高さ'}],'ひし形の面積':['rhom',{l1:'対角線',l2:'対角線'}],'円の面積':['circ',{r:'半径'}],'円周の長さ':['circ',{d:'直径'}],'立方体の体積':['cube',{lb:'1辺'}],'直方体の体積':['box',{la:'たて',lb:'横',lc:'高さ'}],'角柱・円柱の体積':['cyl',{ls:'底面積',lh:'高さ'}]};
+const FG=(q,f)=>(f&&(q.fig=f),q);
+const FAM=[['正方形の周りの長さ','長方形の周りの長さ'],['正方形の面積','長方形の面積','平行四辺形の面積','ひし形の面積'],['立方体の体積','直方体の体積','角柱・円柱の体積']];
+const fmOK=(f,x)=>x!==f&&!FAM.some(g=>g.includes(f[0])&&g.includes(x[0]));
+function genFml(cat){const f=pick(cat?FM.filter(x=>x[2]===cat):FM),same=FM.filter(x=>fmOK(f,x)&&x[2]===f[2]),other=FM.filter(x=>fmOK(f,x)&&x[2]!==f[2]);
+ if(Math.random()<.55){const bad=FAM.find(g=>g.includes(f[0]))?['底面積 × 高さ','たて × 横']:[];const ws=shuf([...same.map(x=>x[1]),...FMX[f[2]]]).filter(x=>x!==f[1]&&!(bad.includes(x)&&f[0]!=='角柱・円柱の体積'));while(ws.length<3)ws.push(pick(other)[1]);const fw=FIGW[f[0]];return FG(mk(`「${f[0]}」を 求める 公式は？`,f[1],ws),fw&&figSVG(fw[0],fw[1]))}
+ const ws=shuf(same.map(x=>x[0]));for(const x of shuf(other))if(ws.length<3)ws.push(x[0]);return mk(`「${f[1]}」で 求められるのは？`,f[0],ws)}
+function genFmc(cat){const ty=cat?pick({a:[0,1,2,3,4],c:[5,11,12],v:[6,10],s:[7],r:[8],m:[9,13]}[cat]):R(0,13);
+ if(ty===11){const a=R(3,15),b=a+R(1,8);return FG(mk(`たて ${a}cm、横 ${b}cmの 長方形の 周りの長さは？`,(a+b)*2+'cm',[a*b+'cm',(a+b)+'cm',(a*2+b)+'cm']),figSVG('rect',{a,b,la:`たて ${a}cm`,lb:`横 ${b}cm`}))}
+ if(ty===12){const a=R(3,20);return FG(mk(`1辺 ${a}cmの 正方形の 周りの長さは？`,a*4+'cm',[a*a+'cm',a*2+'cm',(a+4)+'cm']),figSVG('sq',{a,lb:`1辺 ${a}cm`}))}
+ if(ty===13){const n=R(3,6),avg=R(50,90);return mk(`${n}回の テストの 平均が ${avg}点でした。点数の 合計は？`,avg*n+'点',[(avg+n)+'点',Math.round(avg/n)+'点',avg*(n-1)+'点'])}
+ if(ty===0){const a=R(3,15),b=a+R(1,8);return FG(mk(`たて ${a}cm、横 ${b}cmの 長方形の 面積は？`,a*b+'cm²',[(a+b)*2+'cm²',(a+b)+'cm²',a*b*2+'cm²']),figSVG('rect',{a,b,la:`たて ${a}cm`,lb:`横 ${b}cm`}))}
+ if(ty===1){const b=R(2,9)*2,h=R(3,12);return FG(mk(`底辺 ${b}cm、高さ ${h}cmの 三角形の 面積は？`,b*h/2+'cm²',[b*h+'cm²',b*h*2+'cm²',(b+h)+'cm²']),figSVG('tri',{b,h,lb:`底辺 ${b}cm`,lh:`高さ ${h}cm`}))}
+ if(ty===2){const b=R(3,15),h=R(3,12);return FG(mk(`底辺 ${b}cm、高さ ${h}cmの 平行四辺形の 面積は？`,b*h+'cm²',[b*h/2+'cm²',(b+h)*2+'cm²',b*h*2+'cm²']),figSVG('para',{b,h,lb:`底辺 ${b}cm`,lh:`高さ ${h}cm`}))}
+ if(ty===3){const a=R(2,8),c=a+R(1,6),h=R(1,6)*2;return FG(mk(`上底 ${a}cm、下底 ${c}cm、高さ ${h}cmの 台形の 面積は？`,(a+c)*h/2+'cm²',[(a+c)*h+'cm²',a*c*h/2+'cm²',(a+c+h)+'cm²']),figSVG('trap',{a,c,h,lt:`上底 ${a}cm`,lb:`下底 ${c}cm`,lh:`高さ ${h}cm`}))}
+ if(ty===4){const r=R(1,10);return FG(mk(`半径 ${r}cmの 円の 面積は？（円周率 3.14）`,H2(r*r*3.14)+'cm²',[H2(r*2*3.14)+'cm²',H2(r*2*r*2*3.14)+'cm²',H2(r*3.14)+'cm²']),figSVG('circ',{r:`半径 ${r}cm`}))}
+ if(ty===5){const d=R(2,20);return FG(mk(`直径 ${d}cmの 円の 円周の長さは？（円周率 3.14）`,H2(d*3.14)+'cm',[H2(d*d*3.14)+'cm',H2(d*2*3.14)+'cm',H2(d/2*3.14)+'cm']),figSVG('circ',{d:`直径 ${d}cm`}))}
+ if(ty===6){const a=R(2,9),b=R(2,9),c=R(2,9);return FG(mk(`たて ${a}cm、横 ${b}cm、高さ ${c}cmの 直方体の 体積は？`,a*b*c+'cm³',[a*b+'cm³',(a+b+c)+'cm³',a*b*c*2+'cm³']),figSVG('box',{a,b,c,la:`たて ${a}cm`,lb:`横 ${b}cm`,lc:`高さ ${c}cm`}))}
+ if(ty===7){const v=R(3,9)*10,t=R(2,5),k=R(0,2);
+  if(k===0)return mk(`時速 ${v}kmで ${t}時間 走ると、道のりは？`,v*t+'km',[(v+t)+'km',v*t*2+'km',v*(t+1)+'km'])
+  if(k===1)return mk(`${v*t}kmの 道のりを ${t}時間で 走ったときの 速さは？`,'時速'+v+'km',['時速'+v*t*t+'km','時速'+(v*t-t)+'km','時速'+(v+10)+'km'])
+  return mk(`${v*t}kmの 道のりを 時速 ${v}kmで 走ると、何時間 かかる？`,t+'時間',[(t+1)+'時間',(t+2)+'時間',(t*2)+'時間',Math.max(1,t-1)+'時間'])}
+ if(ty===8){const base=R(2,9)*100,pc=pick([10,20,25,30,40,50,60,75]),c=base*pc/100,k=R(0,1);
+  if(k===0)return mk(`${base}人の ${pc}％は 何人？`,c+'人',[base*pc/10+'人',(base-c)+'人',(c+pc)+'人'])
+  return mk(`${base}人の うち ${c}人は、全体の 何％？`,pc+'％',[Math.round(base/c)+'％',(100-pc)+'％',pc/10+'％'])}
+ if(ty===9){const n=R(3,5),avg=R(50,90),xs=Array.from({length:n},()=>avg+R(-12,12));xs[n-1]=avg*n-xs.slice(0,-1).reduce((a,b)=>a+b,0);
+  return mk(`テストの点数が ${xs.join('点、')}点の とき、平均は？`,avg+'点',[avg*n+'点',(avg+n)+'点',(avg-2)+'点'])}
+ const a=R(2,9);return FG(mk(`1辺 ${a}cmの 立方体の 体積は？`,a*a*a+'cm³',[a*a+'cm³',a*3+'cm³',a*a*6+'cm³']),figSVG('cube',{a,lb:`1辺 ${a}cm`}))}
+function genS(id){if(id==='smix')id=pick(['stime','sunit','sdec','sfrac','sword','sfml','sfmc']);
+ if(id==='sfml')return genFml();if(id==='sfmc')return genFmc();if(id.startsWith('sc_')){const c=id[3];return Math.random()<.4?genFml(c):genFmc(c)}
  if(id==='stime'){const ty=R(0,2);
   if(ty===0){const h=R(1,10),m=R(0,11)*5,d=R(2,11)*5,t=h*60+m+d,a=TM(Math.floor(t/60),t%60);return mk(`${TM(h,m)}の ${d}分後は 何時何分ですか？`,a,[TM(h,(m+d)%60),TM(Math.floor(t/60)+1,t%60),TM(h,m+d>59?m+d-40:m+d+10),TM(Math.floor((h*60+m-d)/60),(h*60+m-d)%60)])}
   if(ty===1){const h=R(1,3),m=R(5,55),a=(h*60+m)+'分';return mk(`${h}時間${m}分は 何分ですか？`,a,[(h*100+m)+'分',(h*10+m)+'分',(h*60+m+10)+'分',(h*60-m)+'分'])}
@@ -951,7 +1008,7 @@ function genS(id){if(id==='smix')id=pick(['stime','sunit','sdec','sfrac','sword'
 
 /* ---- 苦手リスト ---- */
 function wkKey(kind,it){if(kind==='kanji'||kind==='sansu')return it.s+'|'+it.a;if(it.mushi!==undefined)return 'm'+it.vals.join(',')+'@'+it.mushi;return [it.t,it.a,it.b,it.rem].join(',')}
-function wkData(kind,it){if(kind==='kanji')return{kind:it.kind,s:it.s,a:it.a,w:it.w};if(kind==='sansu')return{kind:'c',s:it.s,a:it.a,w:it.w};
+function wkData(kind,it){if(kind==='kanji')return{kind:it.kind,s:it.s,a:it.a,w:it.w};if(kind==='sansu')return{kind:'c',s:it.s,a:it.a,w:it.w,fig:it.fig};
  if(it.mushi!==undefined)return{t:'÷',mushi:it.mushi,vals:it.vals,ans:it.ans};return{t:it.t,a:it.a,b:it.b,ans:it.ans,rem:it.rem,id:it.id}}
 function weakMiss(kind,it){const W=S.weak[kind];if(!W)return;const k=wkKey(kind,it),o=W[k];if(o)delete W[k];W[k]={d:wkData(kind,it),m:(o?o.m:0)+1,c:0};const ks=Object.keys(W);while(ks.length>60)delete W[ks.shift()]}
 function weakHit(kind,it){const W=S.weak[kind];if(!W)return;const k=wkKey(kind,it),o=W[k];if(!o)return;o.c++;if(o.c>=2){delete W[k];S.weakCleared=(S.weakCleared||0)+1}}
@@ -969,7 +1026,7 @@ function drawQ(){const v=$('#view');
   v.innerHTML=frame(`漢字・${Q.name}`,Q.i,Q.items.length,`<div class="qcard"><div>${lead}${it.re?' <b style="color:var(--ng)">もう一回！</b>':''}</div><div class="sent">${sent}</div>
   <div class="choices">${it.o.map((o,j)=>`<button data-c="${j}">${esc(o)}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`)}
  if(Q.kind==='sansu'){const it=Q.items[Q.i];if(!it.o)it.o=shuf([it.a,...it.w]);
-  v.innerHTML=frame(`算数・${Q.name}`,Q.i,Q.items.length,`<div class="qcard"><div><span class="tag k">算数</span>正しい答えを 選ぼう${it.re?' <b style="color:var(--ng)">もう一回！</b>':''}</div><div class="sent sq">${fmtF(it.s)}</div>
+  v.innerHTML=frame(`算数・${Q.name}`,Q.i,Q.items.length,`<div class="qcard"><div><span class="tag k">算数</span>正しい答えを 選ぼう${it.re?' <b style="color:var(--ng)">もう一回！</b>':''}</div>${it.fig?`<div class="fig">${it.fig}</div>`:''}<div class="sent sq">${fmtF(it.s)}</div>
   <div class="choices sm">${it.o.map((o,j)=>`<button data-c="${j}">${fmtF(o)}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`)}
  if(Q.kind==='masu'){const{rs,cs,op}=Q;let h=`<table class="masu"><tr><th class="op">${op}</th>${cs.map(c=>`<th>${c}</th>`).join('')}</tr>`;
   rs.forEach((r,i)=>{h+=`<tr><th>${r}</th>`+cs.map((c,j)=>{const k=i*5+j,a=mAns(r,c);let cl=k===Q.sel&&!Q.done?'on':'';if(Q.done)cl=+Q.v[k]===a&&Q.v[k]!==''?'ok':'ng';
