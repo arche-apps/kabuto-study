@@ -254,6 +254,35 @@ input.name{font-family:var(--pop)}
 .nexthw:active{transform:translateY(5px);box-shadow:0 1px 0 var(--yD)}
 body.calm *,body.calm *::before{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.toast.on{animation:none}.tabs button[aria-current=true] .ti{transform:none}}
+
+/* ===== 印刷（A4） ===== */
+#print{display:none}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ html,body{background:#fff!important;color:#000}
+ body>*:not(#print){display:none!important}
+ #print{display:block;font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;color:#000}
+}
+.pp{width:100%}.pp+.pp{break-before:page;page-break-before:always}
+.ph{display:flex;align-items:flex-end;gap:12px;border-bottom:2.5px solid #000;padding-bottom:6px;margin-bottom:10px}
+.ph h1{font-size:18pt;margin:0;flex:1;font-family:"M PLUS Rounded 1c","Zen Maru Gothic",sans-serif}
+.ph .f{font-size:11pt;white-space:nowrap}.ph .f span{display:inline-block;border-bottom:1px solid #000;min-width:28mm;margin-left:4px}
+.pg{display:grid;gap:0 8mm}.pg.c2{grid-template-columns:1fr 1fr}
+.pq{break-inside:avoid;page-break-inside:avoid;padding:3.2mm 0;border-bottom:1px dashed #999;font-size:14pt;line-height:1.8;display:flex;gap:3mm}
+.pq .no{font-weight:700;min-width:8mm}
+.pbx{display:inline-block;border:1.5px solid #000;min-width:16mm;height:9mm;vertical-align:middle;margin:0 1mm}
+.pbx.s{min-width:10mm}
+.kk{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 1mm}.pq>span{flex:1;text-align:left}.pq>span.no{flex:none;min-width:9mm}#print{text-align:left}.hsq>span{padding-left:6mm}.kk small{font-size:9pt;line-height:1}
+.kbx{display:inline-block;border:1.5px solid #000;height:12mm}
+.prn{display:inline-block;min-width:24mm;border-bottom:1px solid #000}
+.hsq{height:46mm}.hsq .ex{font-family:"M PLUS Rounded 1c",monospace;font-size:17pt;letter-spacing:4mm;text-align:right;display:inline-block}
+.hsq .ex .op{border-bottom:2px solid #000}
+.hsq .dv{font-family:"M PLUS Rounded 1c",monospace;font-size:17pt;letter-spacing:3mm}.hsq .dv .ov{border-top:2px solid #000;border-left:2px solid #000;padding-left:2mm;margin-left:2mm;border-top-left-radius:5mm 9mm}
+.pch{display:grid;grid-template-columns:1fr 1fr;gap:1mm 6mm;font-size:12pt;margin-top:1mm}
+.pfig svg{width:54mm;height:auto;display:block}
+table.p100{border-collapse:collapse;margin:4mm auto}table.p100 td,table.p100 th{border:1px solid #000;width:15mm;height:15mm;text-align:center;font-size:14pt}
+table.p100 th{background:#eee}table.p100 th.op{background:#ccc}
+.pans{columns:2;font-size:12pt;line-height:1.9}.pans div{break-inside:avoid}
 </style>
 </head>
 <body>
@@ -273,6 +302,7 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
 </nav>
 <main id="view"></main>
 <div class="toast" id="toast" role="status"></div>
+<div id="print"></div>
 
 <script>
 {
@@ -853,6 +883,7 @@ function parentArea(){const I=(id,ph)=>`<input type="password" inputmode="numeri
  ${[['few','問題を 少なめにする','1回の問題数を半分に（漢字・暗算・算数 5問、筆算 3問、マス計算 15マス）'],['preview','始める前に 中身を見せる','問題の数・やり方・だいたいの時間を 先に表示します'],['noTime','時間を 表示しない','マス計算のタイムを出しません'],['calm','動きを 少なくする','紙ふぶき・ゆれ・キラキラ・コインが飛ぶ動きなどを 止めます']].map(([k,t,d])=>`<label class="row" style="gap:10px;min-height:44px;align-items:flex-start;margin-top:6px"><input type="checkbox" data-ease="${k}" ${S.ease[k]?'checked':''} style="width:24px;height:24px;margin-top:2px"><span><b>${t}</b><br><small class="muted">${d}</small></span></label>`).join('')}
  <label class="row" style="gap:10px;margin-top:10px"><b>ひと休みの声かけ</b><select data-ease="brk" style="font:inherit;min-height:44px;padding:4px 8px;border-radius:10px;border:2px solid var(--line)">${[[0,'なし'],[10,'10分ごと'],[15,'15分ごと'],[20,'20分ごと']].map(([v,n])=>`<option value="${v}" ${(+S.ease.brk||0)===v?'selected':''}>${n}</option>`).join('')}</select></label>
  <p class="muted">「次はこれ！」ボタン、途中で「おわる」を押しても それまでの分がもらえること、まちがえたときの「おしい！」は、いつも 使えます。</p></details>
+ ${printArea()}
  <details open><summary>お店のルール</summary><label class="row" style="gap:10px;min-height:44px"><input type="checkbox" id="shopLock" ${S.shopLock?'checked':''} style="width:24px;height:24px"> 宿題が 全部 終わるまで お店を 使えないようにする</label><p class="muted">オンにすると、その日の朝と夜の宿題が 全部終わるまで お店では 買い物ができません。</p></details>
  <details open><summary>毎日のしゅくだい</summary><p class="muted">朝と夜で、それぞれ4つまで選べます。変えると、その日のその欄は「まだ」にもどります。</p>${SETS.map(([set,title])=>`<h3 style="margin-top:12px">${title}</h3><div class="lv">${[0,1,2,3].map(i=>{const cur=S.hwset[set][i];return `<select data-hw="${set}:${i}" aria-label="${title}${i+1}" style="font:inherit;font-size:17px;min-height:44px;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%"><option value="">なし</option>${Object.keys(TOP).map(k=>`<optgroup label="${KN[k]}">${TOP[k].filter(x=>!x.weak).map(x=>`<option value="${k}:${x.id}" ${cur&&cur.k===k&&cur.id===x.id?'selected':''}>${KN[k]}：${x.n}</option>`).join('')}</optgroup>`).join('')}</select>`}).join('')}</div>`).join('')}</details>
  ${syncArea()}
@@ -886,6 +917,42 @@ let Q=null;
 function frame(title,done,total,inner){const p=total?Math.min(1,done/total):0;
  return `<div class="qtop"><button class="btn alt" data-a="quit">おわる</button><span class="t">${title}</span><span class="pill"><span class="cn"></span>+${Q.earn}</span></div>
  <div class="track"><div class="rail"></div><span class="goal">ゴール</span><div class="tr" style="left:calc((100% - 150px) * ${p})">${trainSVG(S.train)}</div></div>${inner}`}
+/* ---------- プリント ---------- */
+function printSheet(kind,id,n,withAns){const tp=topic(kind,id);if(!tp)return;const KAN='アイウエ';
+ const head=(sub)=>`<div class="ph"><h1>${esc(KN[kind])}：${esc(tp.n)}${sub?'　'+sub:''}</h1><div class="f">名前<span></span></div><div class="f">日付<span style="min-width:18mm"></span></div>${sub?'':`<div class="f">点数<span style="min-width:12mm"></span>/${kind==='masu'?100:n}</div>`}</div>`;
+ let body='',ans='';const it=[];
+ if(kind==='kanji'){const src=tp.weak?Object.values(S.weak.kanji).map(x=>x.d):KB[id];const L=shuf(src).slice(0,n);
+  L.forEach((q,i)=>{const m=q.s.match(/\[(.+?)\]/);const word=m?m[1]:'';let line;
+   if(q.kind==='y')line=esc(q.s).replace(/\[(.+?)\]/,'<u><b>$1</b></u>')+'　<span class="prn">（　　　　　）</span>';
+   else line=esc(q.s).replace(/\[(.+?)\]/,`<span class="kk"><small>${esc(word)}</small><span class="kbx" style="width:${Math.max(1,q.a.length)*12}mm"></span></span>`);
+   body+=`<div class="pq"><span class="no">(${i+1})</span><span>${line}</span></div>`;ans+=`<div>(${i+1}) ${esc(q.a)}</div>`});
+  body=`<div class="pg">${body}</div>`}
+ if(kind==='sansu'){const L=tp.weak?shuf(Object.values(S.weak.sansu).map(x=>x.d)).slice(0,n):Array.from({length:n},()=>genS(id));
+  L.forEach((q,i)=>{const o=shuf([q.a,...q.w]);const k=o.indexOf(q.a);
+   body+=`<div class="pq" style="flex-direction:column"><div><span class="no">(${i+1})</span> ${fmtF(q.s)}</div>${q.fig?`<div class="pfig">${q.fig}</div>`:''}<div class="pch">${o.map((x,j)=>`<div>${KAN[j]}．${fmtF(x)}</div>`).join('')}</div><div style="text-align:right">答え <span class="pbx s"></span></div></div>`;
+   ans+=`<div>(${i+1}) ${KAN[k]}　${fmtF(q.a)}</div>`});
+  body=`<div class="pg">${body}</div>`}
+ if(kind==='anzan'){const L=tp.weak?shuf(Object.values(S.weak.anzan).map(x=>x.d)).slice(0,n):Array.from({length:n},()=>genA(id));
+  L.forEach((p,i)=>{let ex;if(p.mushi!==undefined){ex=p.vals.map((x,j)=>j===p.mushi?'<span class="pbx"></span>':x).reduce((a,x,j)=>a+(j===1?' ÷ ':j===2?' = ':j===3?' 余り ':'')+x,'')}
+   else ex=`${p.a} ${p.t} ${p.b} = <span class="pbx"></span>${p.rem!==null&&p.rem!==undefined?' 余り <span class="pbx s"></span>':''}`;
+   body+=`<div class="pq"><span class="no">(${i+1})</span><span>${ex}</span></div>`;
+   ans+=`<div>(${i+1}) ${p.mushi!==undefined?p.ans:p.ans+(p.rem?' 余り '+p.rem:'')}</div>`});
+  body=`<div class="pg c2">${body}</div>`}
+ if(kind==='hissan'){const L=tp.weak?shuf(Object.values(S.weak.hissan).map(x=>x.d)).slice(0,n):Array.from({length:n},()=>genH(id));
+  L.forEach((p,i)=>{const ex=p.t==='÷'?`<span class="dv">${p.b}<span class="ov">${p.a}</span></span>`:`<span class="ex">${p.a}<br><span class="op">${p.t} ${p.b}</span></span>`;
+   body+=`<div class="pq hsq"><span class="no">(${i+1})</span><span>${ex}</span></div>`;ans+=`<div>(${i+1}) ${p.a} ${p.t} ${p.b} = ${p.ans}${p.rem?' 余り '+p.rem:''}</div>`});
+  body=`<div class="pg c2">${body}</div>`}
+ if(kind==='masu'){const op={ma:'+',ms:'−',mx:'×'}[id];const d10=[0,1,2,3,4,5,6,7,8,9];const rs=op==='−'?shuf(d10.map(x=>x+10)):shuf(d10),cs=shuf(d10);
+  const f=(r,c)=>op==='+'?r+c:op==='−'?r-c:r*c;const tbl=fill=>`<table class="p100"><tr><th class="op">${op}</th>${cs.map(c=>`<th>${c}</th>`).join('')}</tr>${rs.map(r=>`<tr><th>${r}</th>${cs.map(c=>`<td>${fill?f(r,c):''}</td>`).join('')}</tr>`).join('')}</table>`;
+  body=`<p style="font-size:11pt">左の数 ${op} 上の数 を 計算しよう。かかった時間：<span class="prn">　　分　　秒</span></p>${tbl(0)}`;ans=tbl(1)}
+ const out=`<div class="pp">${head('')}${body}</div>`+(withAns?`<div class="pp">${head('（答え）')}${kind==='masu'?ans:`<div class="pans">${ans}</div>`}</div>`:'');
+ $('#print').innerHTML=out;setTimeout(()=>{try{window.print()}catch(e){toast('この画面では 印刷できません。GitHub版で 試してください')}},100)}
+function printArea(){return `<details><summary>プリントを作る（A4）</summary><p class="muted">選んだ単元の問題を A4 の紙に 印刷できます。答えのページも つけられます。マス計算は 100マス（10×10）になります。</p>
+ <select id="prTopic" aria-label="単元" style="font:inherit;font-size:17px;min-height:44px;padding:6px;border-radius:10px;border:2px solid var(--line);width:100%">${Object.keys(TOP).map(k=>`<optgroup label="${KN[k]}">${TOP[k].map(x=>`<option value="${k}:${x.id}">${KN[k]}：${x.n}${x.weak?`（${wkCount(k)}問）`:''}</option>`).join('')}</optgroup>`).join('')}</select>
+ <div class="row" style="margin-top:8px"><label>問題数 <select id="prN" style="font:inherit;min-height:44px;padding:4px 8px;border-radius:10px;border:2px solid var(--line)"><option>10</option><option selected>20</option><option>30</option></select></label>
+ <label class="row" style="gap:6px"><input type="checkbox" id="prAns" checked style="width:22px;height:22px"> 答えのページも つける</label></div>
+ <div class="row" style="margin-top:8px"><button class="btn" data-a="print">🖨️ 印刷する</button></div>
+ <p class="muted">印刷の画面で 用紙サイズが A4 になっているか 確かめてください。claude.ai の画面では 印刷できないことがあります（GitHub版なら 印刷できます）。</p></details>`}
 function startQ(kind,id,ok){const tp=topic(kind,id);if(!tp)return;if(S.ease.preview&&!ok)return previewQ(kind,id,tp);if(!studyStart||Date.now()-lastEnd>20*60000)studyStart=Date.now();const NQ=S.ease.few?5:10,NH=S.ease.few?3:5;if(tp.weak&&!wkCount(kind)){toast('まだ 苦手な問題は ないよ');return}$('#tabs').hidden=true;scrollTo(0,0);const t=tp.t,base={kind,topic:id,name:tp.n,t,i:0,ok:0,earn:0};
  if(kind==='kanji')Q={...base,items:(tp.weak?weakItems('kanji',NQ):shuf(KB[id]).slice(0,NQ)).map(q=>({...q}))};
  if(kind==='sansu')Q={...base,items:tp.weak?weakItems('sansu',NQ).map(q=>({...q})):Array.from({length:NQ},()=>genS(id))};
@@ -1183,6 +1250,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.day){calSel=d.day;return render()}
  if(a==='calPrev'){calM--;return render()}if(a==='calNext'){if(calM<0)calM++;return render()}
  if(a==='brk')return startBreak();
+ if(a==='print'){if(!unlocked)return;const v=$('#prTopic').value.split(':'),n=+$('#prN').value,tp=topic(v[0],v[1]);if(tp&&tp.weak&&!wkCount(v[0])){toast('苦手な問題が まだ ないよ');return}printSheet(v[0],v[1],n,$('#prAns').checked);return}
  if(a==='pmode'){if(!unlocked)return;try{if(PARENT())localStorage.removeItem('kabuto-role');else localStorage.setItem('kabuto-role','parent')}catch(e){}hello='';toast(PARENT()?'おうちの人用に しました':'子どもも使える端末に もどしました');return render()}
  if(a==='syconn'){if(!unlocked)return;connect({u:$('#syu').value.trim(),k:$('#syk').value.trim()});return}
  if(a==='syconn2'){if(!unlocked)return;try{const c=JSON.parse(decodeURIComponent(escape(atob($('#sypaste').value.trim()))));connect(c)}catch(e){$('#symsg').textContent='コードが ちがうようです'}return}
