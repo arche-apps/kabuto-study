@@ -307,7 +307,7 @@ table.qt{border-collapse:collapse;margin:6px 0;font-size:.8em}table.qt th,table.
 <body>
 <header class="top">
   <div class="brand"><span id="hdName">カブ太</span>のお世話帳</div>
-  <div class="wallet"><span class="chip c4" id="syncChip" hidden style="padding:3px 10px;font-size:14px"></span>
+  <div class="wallet"><button class="chip c5" id="seBtn" data-a="se" style="padding:3px 10px;font-size:18px">🔊</button><span class="chip c4" id="syncChip" hidden style="padding:3px 10px;font-size:14px"></span>
     <span class="chip c1"><span class="cn"></span><b id="hdCoin">0</b><small>コイン</small></span>
     <span class="chip c2"><span class="ico">🍯</span><b id="hdFood">0</b><small>お世話</small></span>
     <span class="chip c3"><span class="ico">💴</span><b id="hdYen">0</b><small>円</small></span>
@@ -1285,6 +1285,21 @@ async function connect(cfg){const m=$('#symsg');if(m)m.textContent='つないで
   if(j.data){pending={ts:j.ts,data:j.data};render()}else{await push();toast('つながりました！');render()}}
  catch(e){if(m)m.textContent='つなげませんでした：'+(e.message||e)+'（URLと合言葉、ウェブアプリの「アクセスできるユーザー：全員」を確認してください）'}}
 
+/* ---------- 効果音 ---------- */
+const SE=(()=>{let ctx=null;const on=()=>{try{return localStorage.getItem('kabuto-se')!=='0'}catch(e){return true}};
+ const ac=()=>{if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A()}if(ctx.state==='suspended')ctx.resume();return ctx};
+ const tone=(f,t0,d,type,v,f2)=>{const c=ac();if(!c)return;const t=c.currentTime+t0,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.15,t+.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.03)};
+ const P={tap:()=>tone(620,0,.07,'triangle',.09,820),key:()=>tone(540,0,.05,'triangle',.07),
+  ok:()=>{tone(880,0,.13,'sine',.22);tone(1318,.11,.28,'sine',.2)},
+  ng:()=>{tone(233,0,.14,'square',.06,200);tone(208,.14,.22,'square',.055,175)},
+  coin:()=>{tone(988,0,.08,'square',.07);tone(1319,.07,.3,'square',.07)},
+  fan:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,i===3?.45:.16,'triangle',.16)),
+  grow:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,i*.08,.2,'sine',.13)),
+  feed:()=>tone(480,0,.14,'sine',.15,920)};
+ return{play:k=>{if(!on())return;try{P[k]&&P[k]()}catch(e){}},on,set:v=>{try{localStorage.setItem('kabuto-se',v?'1':'0')}catch(e){}}}})();
+function seBtn(){const b=$('#seBtn');if(b){b.textContent=SE.on()?'🔊':'🔇';b.setAttribute('aria-label',SE.on()?'音を消す':'音を出す')}}
+
 /* ---------- UIアニメ ---------- */
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MO=()=>RMQ||!!(S.ease&&S.ease.calm);
@@ -1293,7 +1308,7 @@ function zoomCard(r,html){const w=document.createElement('div');w.className='zoo
  const W=Math.min(420,innerWidth-32),tx=(innerWidth-W)/2;c.style.width=W+'px';c.style.left=tx+'px';const H=c.offsetHeight,ty=Math.max(16,(innerHeight-H)/2);c.style.top=ty+'px';
  if(r&&!MO()){c.animate([{transform:`translate(${r.left-tx}px,${r.top-ty}px) scale(${r.width/W},${r.height/H})`,transformOrigin:'0 0',opacity:.6},{transform:'none',transformOrigin:'0 0',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'});w.animate([{opacity:0},{opacity:1}],{duration:250})}
  const close=()=>{w.remove();c.remove()};w.onclick=close;c.querySelector('[data-zc]').onclick=close;c.querySelector('[data-zc]').focus()}
-function countUp(el,a,b){if(MO()){el.textContent=b;return}const t0=performance.now(),d=500;const f=t=>{const k=Math.min(1,(t-t0)/d);el.textContent=Math.round(a+(b-a)*k);if(k<1)requestAnimationFrame(f);else el.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:250})};requestAnimationFrame(f)}
+function countUp(el,a,b){if(MO()){el.textContent=b;return}const t0=performance.now(),d=500;const f=t=>{const k=Math.min(1,(t-t0)/d);el.textContent=Math.round(a+(b-a)*k);if(k<1)requestAnimationFrame(f);else{SE.play('coin');el.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:250})}};requestAnimationFrame(f)}
 function flyCoins(from,oldV,newV){const hd=$('#hdCoin');if(!hd)return;if(MO()||!from||newV<=oldV){hd.textContent=newV;return}
  hd.textContent=oldV;const a=from.getBoundingClientRect(),b=hd.getBoundingClientRect(),n=Math.min(10,Math.max(3,newV-oldV));let done=0;
  for(let i=0;i<n;i++){const c=document.createElement('span');c.className='cn fx';Object.assign(c.style,{width:'22px',height:'22px',left:(a.left+a.width/2-11)+'px',top:(a.top+a.height/2-11)+'px'});document.body.appendChild(c);
@@ -1312,7 +1327,7 @@ let view='home',shopTab='care';
 function head(){$('#hdName').textContent=S.name;$('#hdCoin').textContent=S.coins;$('#hdFood').textContent=S.food;$('#hdYen').textContent=S.allow}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2400)}
 function go(v){if(PARENT())v='zukan';view=v;Q=null;unlocked=false;resetArm=false;payArm=false;relArm=false;syoffArm=false;sylocalArm=false;$('#tabs').hidden=false;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));render();scrollTo(0,0);if(!MO())$('#view').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
-function render(){syncChip();document.body.classList.toggle('pmode',PARENT());if(PARENT())view='zukan';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));document.body.classList.toggle('calm',!!(S.ease&&S.ease.calm));head();const f={home,study,shop,zukan}[view];$('#view').innerHTML=f()}
+function render(){try{seBtn();syncChip();document.body.classList.toggle('pmode',PARENT());if(PARENT())view='zukan';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));document.body.classList.toggle('calm',!!(S.ease&&S.ease.calm));head();const f={home,study,shop,zukan}[view];$('#view').innerHTML=f()}catch(err){console.error(err);Q=null;$('#tabs').hidden=false;$('#view').innerHTML=`<div class="qcard center"><h2>画面を うまく 表示できませんでした</h2><p class="muted">記録は 消えていません。下のボタンで もどってください。</p><p class="muted" style="font-size:12px">${esc(String(err&&err.message||err))}</p><div class="row" style="justify-content:center"><button class="btn" data-go="home">育てる画面に もどる</button></div></div>`;if(view!=='home'&&!render.retry){render.retry=1;}}}
 
 const hwList=set=>S.hwset[set].map((h,i)=>h&&topic(h.k,h.id)?{...h,i,tp:topic(h.k,h.id),ok:S.hw[set][i]===1||S.hw[set][i]===h.k+':'+h.id}:null).filter(Boolean);
 const hwAll=set=>{const L=hwList(set);return L.length>0&&L.every(x=>x.ok)};
@@ -1344,8 +1359,8 @@ function home(){const s=stage(),ST=STG(),A=AD(),C=CRE[cre()],nx=ST[s+1];
  <h3 style="margin-top:18px">もらえるおこづかい</h3><div class="row" style="justify-content:space-between"><span class="big" style="font-size:40px">${S.allow}<small style="font-size:20px">円</small></span><span class="muted">1問正解で<br>簡単 ${S.yen[0]}円・ふつう ${S.yen[1]}円・難しい ${S.yen[2]}円</span></div><p class="muted">初めの1回で正解した問題がおこづかいになるよ（マス計算は5マスで1問）</p>
  <h3 style="margin-top:18px">今の電車</h3><div style="background:var(--soft);border-radius:14px;padding:6px 10px">${trainSVG(S.train)}</div></section></div>`}
 
-function study(){const unit={kanji:t=>`1問 ${K[t]}枚`,sansu:t=>`1問 ${K[t]}枚`,anzan:t=>`1問 ${K[t]}枚`,masu:t=>`5マスで ${K[t]}枚`,hissan:t=>`1問 ${K[t]+1}枚`};
- const btn=(k,tp)=>{const wc=tp.weak?wkCount(k):0;return `<button data-s="${k}" data-l="${tp.id}" class="${tp.weak?'rev':''}" ${tp.weak&&!wc?'disabled':''}><span>${tp.weak?'🔁 ':''}${tp.n}${tp.weak?`（${wc}問）`:''}<small>${tp.weak?(wc?'まちがえた問題が たまっているよ。2回つづけて 正解すると 消えるよ':'まだ ないよ'):TN[tp.t]}</small></span><span class="pill" style="flex-direction:column;align-items:flex-end;gap:0"><span class="pill"><span class="cn"></span>${unit[k](tp.t)}</span><small>1問 ${S.yen[tp.t]}円</small></span></button>`};
+function study(){const unit={tangen:t=>`1問 ${K[t]}枚`,kanji:t=>`1問 ${K[t]}枚`,sansu:t=>`1問 ${K[t]}枚`,anzan:t=>`1問 ${K[t]}枚`,masu:t=>`5マスで ${K[t]}枚`,hissan:t=>`1問 ${K[t]+1}枚`};
+ const btn=(k,tp)=>{const wc=tp.weak?wkCount(k):0;const uf=unit[k]||(t=>`1問 ${K[t]}枚`);return `<button data-s="${k}" data-l="${tp.id}" class="${tp.weak?'rev':''}" ${tp.weak&&!wc?'disabled':''}><span>${tp.weak?'🔁 ':''}${tp.n}${tp.weak?`（${wc}問）`:''}<small>${tp.weak?(wc?'まちがえた問題が たまっているよ。2回つづけて 正解すると 消えるよ':'まだ ないよ'):TN[tp.t]}</small></span><span class="pill" style="flex-direction:column;align-items:flex-end;gap:0"><span class="pill"><span class="cn"></span>${uf(tp.t)}</span><small>1問 ${S.yen[tp.t]}円</small></span></button>`};
  const c=(k,d)=>`<section class="card"><h2>${KN[k]}</h2><p class="muted">${d}</p><div class="lv">${TOP[k].map(tp=>btn(k,tp)).join('')}</div></section>`;
  return `${SETS.map(([set,title])=>{const L=hwList(set);return L.length?`<section class="card" style="margin-bottom:16px"><h2>${title}</h2><div class="lv">${L.map(x=>x.ok?`<div class="muted" style="padding:8px 14px">✓ ${KN[x.k]}：${x.tp.n}（できた）</div>`:btn(x.k,x.tp).replace('<span>',`<span>${KN[x.k]}：`)).join('')}</div></section>`:''}).join('')}
  ${tgCard()}<div class="study">${c('anzan','筆算を使わずに 頭で計算。10問。余りがないときは 余りのマスは空のままでOK')}${c('kanji','読みと書きの4たく10問。まちがえた問題は 最後に もう一回出るよ')}${c('hissan','5問。割り算は 余りも入れよう（余りがないときは 空のままでOK）')}${c('masu','5×5の25マス。タイムも計るよ')}${c('sansu','4たく10問。時刻・単位・小数・分数・文章題・公式')}</div>`}
@@ -1700,7 +1715,7 @@ function drawT(v){const it=Q.items[Q.i],s=it.src,st=it.st||'',fig=s.fig?`<div cl
   <div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button class="w" data-k="bs">消す</button><button data-k=".">.</button><button class="w" data-k="nx">次の□</button><button class="w" data-a="tcheck" style="grid-column:span 2;background:var(--forest);color:#fff">答え合わせ</button></div>`}
  else{dir=s.t==='x'?TDIR.x:'正しい 答えを えらぼう';body=`${fig}<div class="tsent">${s.t==='c'?s.q+' ＝ ？':s.q}</div><div class="choices sm">${it.o.map((o,j)=>`<button data-tc="${j}">${o}${it.u?' '+it.u:''}</button>`).join('')}</div><div class="fb" id="fb"></div>`}
  v.innerHTML=frame(`単元・${Q.name}`,Q.i,Q.items.length,`<div class="qcard tq"><div><span class="tag k">単元</span>${dir}${it.re?' <b style="color:var(--ng)">もう一回！</b>':''}</div>${body}</div>`)}
-function tRes(it,ok){const s=it.src;if(ok){Q.ok++;S.solved++;if(!it.re){Q.earn+=K[Q.t];Q.units++}}else if(!it.re)Q.items.push({...it,re:1,st:'',cs:null,f:0,in:it.mode==='n'?it.ans.map(()=>''):undefined,o:it.mode==='c'?shuf(it.o):undefined});
+function tRes(it,ok){SE.play(ok?'ok':'ng');const s=it.src;if(ok){Q.ok++;S.solved++;if(!it.re){Q.earn+=K[Q.t];Q.units++}}else if(!it.re)Q.items.push({...it,re:1,st:'',cs:null,f:0,in:it.mode==='n'?it.ans.map(()=>''):undefined,o:it.mode==='c'?shuf(it.o):undefined});
  const ansH=it.mode==='n'?it.ans.join('、')+(s.u?' '+s.u:''):it.a+(it.u?' '+it.u:'');
  $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?(it.re?'正解！ 覚えたね':'正解！ +'+K[Q.t]):'おしい！ 答えは '+ansH}${s.s?`<br><small style="font-size:15px">式：${s.s}</small>`:''}</span><button class="btn" data-a="next">${Q.i+1>=Q.items.length?'結果へ':'次へ'}</button>`;const nb=$('[data-a=next]');if(nb)nb.focus()}
 function answerT(j){if(Q.lock)return;const it=Q.items[Q.i];if(it.mode!=='c')return;Q.lock=true;const ok=it.o[j]===it.a;
@@ -1770,7 +1785,7 @@ function readH(arr){const s=arr.map(x=>x===''?' ':x).join('').trim();return s===
 
 function answerK(j){if(Q.lock)return;Q.lock=true;const it=Q.items[Q.i],ok=it.o[j]===it.a;
  document.querySelectorAll('.choices button').forEach((b,k)=>{if(it.o[k]===it.a)b.classList.add('ok');else if(k===j)b.classList.add('ng')});
- if(ok){Q.ok++;S.solved++;if(!it.re){Q.earn+=K[Q.t];Q.units++;weakHit(Q.kind,it)}}else{weakMiss(Q.kind,it);if(!it.re)Q.items.push({...it,re:1,o:null})}
+ SE.play(ok?'ok':'ng');if(ok){Q.ok++;S.solved++;if(!it.re){Q.earn+=K[Q.t];Q.units++;weakHit(Q.kind,it)}}else{weakMiss(Q.kind,it);if(!it.re)Q.items.push({...it,re:1,o:null})}
  $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?(it.re?'正解！ 覚えたね':'正解！ +'+K[Q.t]):'おしい！ 答えは「'+(Q.kind==='sansu'?fmtF(it.a):esc(it.a))+'」'+(it.pics?shapeIcon(it.a).replace('class="shp"','class="shp mini"'):'')}</span><button class="btn" data-a="next">${Q.i+1>=Q.items.length?'結果へ':'次へ'}</button>`;$('[data-a=next]').focus()}
 function key(k){
  if(Q.kind==='masu'&&!Q.done){if(k==='bs')Q.v[Q.sel]=Q.v[Q.sel].slice(0,-1);else if(k==='nx')Q.sel=(Q.sel+1)%Q.N;else if(Q.v[Q.sel].length<2){Q.v[Q.sel]+=k;if(Q.v[Q.sel].length===2)nextEmpty()}drawQ()}
@@ -1787,12 +1802,12 @@ function key(k){
   return drawQ()}
 }
 function nextEmpty(){for(let s=1;s<=Q.N;s++){const k=(Q.sel+s)%Q.N;if(Q.v[k]===''){Q.sel=k;return}}}
-function mcheck(){Q.done=true;Q.time=Math.round((Date.now()-Q.t0)/1000);Q.ok=Q.v.filter((x,k)=>x!==''&&+x===mAns(Q.rs[Math.floor(k/5)],Q.cs[k%5])).length;S.solved+=Q.ok;Q.units=Math.floor(Q.ok/5);Q.earn=K[Q.t]*Math.floor(Q.ok/5)+(Q.ok===Q.N?K[Q.t]:0);drawQ()}
-function fcheck(){const it=Q.items[Q.i];if(it.st)return;const okA=checkF(it),ok=okA.every(Boolean);it.st=ok?'ok':'ng';it.cs=ok?null:okA.map(x=>x?'ok':'ng');
+function mcheck(){setTimeout(()=>SE.play(Q&&Q.ok>=Q.N*.8?'ok':'ng'),0);Q.done=true;Q.time=Math.round((Date.now()-Q.t0)/1000);Q.ok=Q.v.filter((x,k)=>x!==''&&+x===mAns(Q.rs[Math.floor(k/5)],Q.cs[k%5])).length;S.solved+=Q.ok;Q.units=Math.floor(Q.ok/5);Q.earn=K[Q.t]*Math.floor(Q.ok/5)+(Q.ok===Q.N?K[Q.t]:0);drawQ()}
+function fcheck(){const it=Q.items[Q.i];if(it.st)return;const okA=checkF(it),ok=okA.every(Boolean);SE.play(ok?'ok':'ng');it.st=ok?'ok':'ng';it.cs=ok?null:okA.map(x=>x?'ok':'ng');
  if(ok){Q.ok++;S.solved++;if(!it.re){Q.earn+=K[Q.t];Q.units++;weakHit('sansu',it)}}else{weakMiss('sansu',it);if(!it.re)Q.items.push(prepF({...it,re:1}))}
  drawQ();$('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?(it.re?'正解！ 覚えたね':'正解！ +'+K[Q.t]):'おしい！ 答えは '+esc(it.a)}</span><button class="btn" data-a="next">${Q.i+1>=Q.items.length?'結果へ':'次へ'}</button>`;
  document.querySelectorAll('.pad button').forEach(b=>b.disabled=true)}
-function hcheck(){const p=Q.items[Q.i];if(p.st)return;const ok=Q.kind==='hissan'?(p.t==='÷'?readH(p.c.q)===p.ans&&(p.rem===null||readH(p.c.r)===p.rem||(p.rem===0&&p.c.r.every(x=>x===''))):readH(p.c.ans)===p.ans):(+p.in[0]===p.ans&&p.in[0]!==''&&(p.rem===null||(p.in[1]===''?p.rem===0:+p.in[1]===p.rem)));p.st=ok?'ok':'ng';
+function hcheck(){const p=Q.items[Q.i];if(p.st)return;const ok=Q.kind==='hissan'?(p.t==='÷'?readH(p.c.q)===p.ans&&(p.rem===null||readH(p.c.r)===p.rem||(p.rem===0&&p.c.r.every(x=>x===''))):readH(p.c.ans)===p.ans):(+p.in[0]===p.ans&&p.in[0]!==''&&(p.rem===null||(p.in[1]===''?p.rem===0:+p.in[1]===p.rem)));p.st=ok?'ok':'ng';SE.play(ok?'ok':'ng');
  if(!ok&&Q.kind==='hissan'){const ex=(arr,val)=>{const t=String(val);return arr.map((_,i)=>t[i-(arr.length-t.length)]??'')};p.cs={};
   const mark=(g,val)=>{const e=ex(p.c[g],val);p.cs[g]=p.c[g].map((x,i)=>x===e[i]?'ok':'ng')};
   if(p.t==='÷'){mark('q',p.ans);if(p.c.r){if(p.rem===0&&p.c.r.every(x=>x===''))p.cs.r=p.c.r.map(()=>'ok');else mark('r',p.rem)}}else mark('ans',p.ans)}
@@ -1809,7 +1824,7 @@ function previewQ(kind,id,tp){$('#tabs').hidden=true;scrollTo(0,0);const N=kind=
  <p class="muted">とちゅうで「おわる」を おしても、それまでに 正解した分の コインは もらえるよ</p>
  <div class="row" style="justify-content:center"><button class="btn alt" data-go="study">やめておく</button><button class="btn" data-s="${kind}" data-l="${id}" data-ok="1">はじめる</button></div></div>`}
 function recordDay(total,firstOK){const dd=today(),first=!S.days[dd],r=S.days[dd]||{n:0,q:0};r.n++;r.q+=Q.ok;r.list=r.list||{};const lk=Q.kind+':'+Q.topic,e=r.list[lk]||{c:0,q:0};e.c++;e.q+=Q.ok;e.n=(e.n||0)+total;e.f=(e.f||0)+firstOK;r.list[lk]=e;S.days[dd]=r;return first}
-function partialEnd(){lastEnd=Date.now();const yen=Q.units*S.yen[Q.t],cur=Q.items&&Q.items[Q.i],ans=Q.kind==='masu'?Q.N:Math.min(Q.i+((Q.kind==='kanji'||Q.kind==='sansu')?(Q.lock?1:0):(cur&&cur.st?1:0)),Q.items.filter(x=>!x.re).length);S.earned=(S.earned||0)+yen;S.allow=allowNow();recordDay(ans,Q.kind==='masu'?Q.ok:Q.units);const st=streak();S.best=Math.max(S.best||0,st);
+function partialEnd(){lastEnd=Date.now();SE.play('coin');const yen=Q.units*S.yen[Q.t],cur=Q.items&&Q.items[Q.i],ans=Q.kind==='masu'?Q.N:Math.min(Q.i+((Q.kind==='kanji'||Q.kind==='sansu')?(Q.lock?1:0):(cur&&cur.st?1:0)),Q.items.filter(x=>!x.re).length);S.earned=(S.earned||0)+yen;S.allow=allowNow();recordDay(ans,Q.kind==='masu'?Q.ok:Q.units);const st=streak();S.best=Math.max(S.best||0,st);
  const oldC=S.coins;S.coins+=Q.earn;const nb=checkBadges();save();head();const earn=Q.earn;Q=null;
  $('#view').innerHTML=`<div class="qcard center"><h2>ここまで がんばったね！</h2><div class="row" style="justify-content:center;gap:12px"><span class="cn" style="width:44px;height:44px"></span><span class="big">+${earn}</span></div><p style="font-weight:800">おこづかい +${yen}円</p><p class="muted">つづきは また 今度 やろう</p><div class="row" style="justify-content:center"><button class="btn" data-go="home">お世話しに行く</button><button class="btn alt" data-go="study">勉強に もどる</button></div></div>`;flyCoins($('.qcard .big'),oldC,S.coins);showBadges(nb)}
 function breakCard(){if(!S.ease.brk||!studyStart)return '';const m=Math.floor((Date.now()-studyStart)/60000);if(m<S.ease.brk)return '';
@@ -1839,8 +1854,8 @@ const BADGES=[
  {id:'allcre',n:'生きもの博士',d:'3つの 生きものを 育てた',f:()=>Object.keys(CRE).filter(k=>SP.some(x=>x.cre===k&&S.spDone[x.id])).length>=3},
  {id:'train',n:'電車博士',d:'電車を 4つ 集めた',f:()=>TRAINS.filter(t=>S.owned[t.id]).length>=4}];
 function checkBadges(){const nb=[];for(const b of BADGES)if(!S.badges[b.id]&&b.f()){S.badges[b.id]=today();nb.push(b)}return nb}
-function showBadges(nb){if(!nb.length)return;setTimeout(()=>{zoomCard(null,`<div class="medal big">🏅</div><h2>バッジ ゲット！</h2>${nb.map(b=>`<p>「${b.n}」<br><small class="muted">${b.d}</small></p>`).join('')}`);confetti()},1200)}
-function finish(){lastEnd=Date.now();const total=Q.kind==='masu'?Q.N:Q.items.filter(x=>!x.re).length,first=Q.kind==='masu'?Q.ok:Q.items.length-total;
+function showBadges(nb){if(!nb.length)return;setTimeout(()=>{SE.play('fan');zoomCard(null,`<div class="medal big">🏅</div><h2>バッジ ゲット！</h2>${nb.map(b=>`<p>「${b.n}」<br><small class="muted">${b.d}</small></p>`).join('')}`);confetti()},1200)}
+function finish(){lastEnd=Date.now();SE.play('fan');const total=Q.kind==='masu'?Q.N:Q.items.filter(x=>!x.re).length,first=Q.kind==='masu'?Q.ok:Q.items.length-total;
  const pf=Q.kind==='masu'?Q.ok===Q.N:Q.items.length===total;
  let bonus=0;if((Q.kind==='kanji'||Q.kind==='sansu'||Q.kind==='tangen')&&pf){bonus=3;Q.earn+=3}
  let tgBack='';if(Q.kind==='tangen'){const r=S.tg[Q.topic]||{n:0,f:0,c:0};r.n+=total;r.f+=Q.units;r.c++;r.last=today();r.h=(r.h||[]).concat([[total,Q.units]]).slice(-3);S.tg[Q.topic]=r;tgBack=backCard(Q.topic,total?Q.units/total:1)}
@@ -1858,6 +1873,8 @@ function finish(){lastEnd=Date.now();const total=Q.kind==='masu'?Q.N:Q.items.fil
 
 /* ---------- 操作 ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(!t.disabled&&d.c===undefined&&d.tc===undefined&&!d.buy&&!['hcheck','fcheck','tcheck','mcheck','feed','se'].includes(d.a))SE.play(d.k!==undefined?'key':'tap');
+ if(d.a==='se'){SE.set(!SE.on());seBtn();if(SE.on())SE.play('ok');return}
  if(d.v)return go(d.v);if(d.go)return go(d.go);
  if(d.s)return startQ(d.s,d.l,d.ok);
  if(d.tc!==undefined)return answerT(+d.tc);
@@ -1873,12 +1890,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.tr){const rc=t.getBoundingClientRect();S.train=d.tr;save();render();const it=TRAINS.find(x=>x.id===d.tr);zoomCard(rc,`${trainSVG(it.id)}<h2>${it.n}</h2><p>この電車で走るよ！</p>`);return}
  if(d.tog){S.deco[d.tog]=S.deco[d.tog]?0:1;save();return render()}
  if(d.buy){const rc=(t.closest('.item')||t).getBoundingClientRect();const[c,id]=d.buy.split(':');const it=(c==='care'?CARE:c==='deco'?DECO:c==='egg'?SP:TRAINS).find(x=>x.id===id);if(!it||!it.p||S.coins<it.p||shopLocked()||(c==='egg'&&ownSp(it)))return;S.coins-=it.p;if(c==='egg')S.eggs[id]=1;
-  if(c==='care')S.food+=it.q;if(c==='deco')S.deco[id]=1;if(c==='train'){S.owned[id]=1;S.train=id}const nb=checkBadges();save();render();showBadges(nb);zoomCard(rc,`${c==='train'?trainSVG(id):c==='deco'?decoSVG(id):c==='egg'?spIcon(id):careSVG(it.q)}<h2>${it.n}${c==='egg'?'の卵':''}</h2><p>${c==='train'?'買ったよ！ 勉強中に この電車が走るよ':c==='deco'?'買ったよ！ ケースにかざったよ':c==='egg'?'買ったよ！ 卵から 育て始めるときに 選べるよ（何回でも 育てられるよ）':'お世話が '+it.q+'回分 ふえたよ'}</p>`);return}
+  if(c==='care')S.food+=it.q;if(c==='deco')S.deco[id]=1;if(c==='train'){S.owned[id]=1;S.train=id}SE.play('coin');const nb=checkBadges();save();render();showBadges(nb);zoomCard(rc,`${c==='train'?trainSVG(id):c==='deco'?decoSVG(id):c==='egg'?spIcon(id):careSVG(it.q)}<h2>${it.n}${c==='egg'?'の卵':''}</h2><p>${c==='train'?'買ったよ！ 勉強中に この電車が走るよ':c==='deco'?'買ったよ！ ケースにかざったよ':c==='egg'?'買ったよ！ 卵から 育て始めるときに 選べるよ（何回でも 育てられるよ）':'お世話が '+it.q+'回分 ふえたよ'}</p>`);return}
  const a=d.a;
  if(a==='release'){if(!S.feeds||S.farewell)return;if(!relArm){relArm=true;return render()}relArm=false;const C=CRE[cre()],nm=spc().n;if(stage()===AD())S.spMax[S.sp]=Math.max(S.spMax[S.sp]||0,size());S.feeds=0;S.fed='';S.lastFeed=today();save();toast(`${nm}を ${C.home}に帰したよ。次は 何を育てる？`);render();const el=document.querySelector('.crepick');if(el)el.scrollIntoView({behavior:MO()?'auto':'smooth',block:'center'});return}
  if(a==='feed'){relArm=false;if(S.food<1||S.farewell)return;const g0=genki(),s0=stage(),A=AD();S.food--;S.feeds++;S.lastFeed=today();S.fed=today();justFed=true;setTimeout(()=>justFed=false,50);const s1=stage();
   if(S.feeds>=END()){S.farewell=1;S.spMax[S.sp]=Math.max(S.spMax[S.sp]||0,size());S.maxSize=Math.max(S.maxSize,size());checkBadges();save();toast(`${S.name}は 卵を残して ${CRE[cre()].home}に帰ったよ`);return render()}
-  if(s1===A){if(s0!==A){S.raised++;S.spDone[S.sp]=(S.spDone[S.sp]||0)+1}S.maxSize=Math.max(S.maxSize,size());S.spMax[S.sp]=Math.max(S.spMax[S.sp]||0,size())}const nb=checkBadges();save();toast(s1!==s0?(s1===A?`${STG()[A].n}になった！ ${spc().n}だ！`:`${STG()[s1].n}になった！`):g0<3?'元気になった！':'お世話したよ');render();if(s1!==s0||g0<3)sparkle();showBadges(nb);return}
+  if(s1===A){if(s0!==A){S.raised++;S.spDone[S.sp]=(S.spDone[S.sp]||0)+1}S.maxSize=Math.max(S.maxSize,size());S.spMax[S.sp]=Math.max(S.spMax[S.sp]||0,size())}const nb=checkBadges();save();toast(s1!==s0?(s1===A?`${STG()[A].n}になった！ ${spc().n}だ！`:`${STG()[s1].n}になった！`):g0<3?'元気になった！':'お世話したよ');render();SE.play(s1!==s0?'grow':'feed');if(s1!==s0||g0<3)sparkle();showBadges(nb);return}
  if(d.newc&&CRE[d.newc]){if(!(S.farewell||S.feeds===0))return;const c=d.newc,cur=spc();S.cre=c;S.sp=(cur.cre===c&&ownSp(cur))?cur.id:basicOf(c).id;S.feeds=0;S.fed='';S.farewell=0;S.lastFeed=today();save();toast(`${spc().n}の 卵だ！`);return render()}
  if(d.newsp){const x=SP.find(y=>y.id===d.newsp);if(!x||!ownSp(x)||!(S.farewell||S.feeds===0))return;S.cre=x.cre;S.sp=x.id;S.feeds=0;S.fed='';S.farewell=0;S.lastFeed=today();save();toast(`${x.n}の 卵だ！`);return render()}
  if(d.gov){shopTab=d.st||shopTab;return go(d.gov)}
