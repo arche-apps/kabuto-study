@@ -162,6 +162,7 @@ textarea{width:100%;min-height:80px;font:14px monospace;border-radius:10px;borde
 .fig svg{display:block;width:100%;max-width:360px;height:auto;margin:10px auto 0;background:#fff;border-radius:18px;box-shadow:inset 0 0 0 2px var(--line)}
 .hs.fx2{gap:.18em;font-size:clamp(26px,6.5vw,40px)}.hs.fx2 .op2{font-weight:900}
 .sent.sq{font-size:clamp(20px,4.4vw,30px);line-height:1.6}
+.choices.pics button{padding:6px}.shp{width:100%;max-width:150px;height:auto;display:block;margin:0 auto}.shp.mini{display:inline-block;width:56px;vertical-align:middle;margin-left:6px}
 .choices.sm button{font-size:clamp(17px,3.8vw,24px);padding:6px 8px}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 .12em;font-size:.85em}
 .fr>span:first-child{border-bottom:.09em solid currentColor;padding:0 .2em}
@@ -482,7 +483,7 @@ const TOP={kanji:[{id:'kweak',n:'苦手な漢字',t:1,weak:1},{id:'k6',n:'6年�
  anzan:[{id:'aweak',n:'苦手な暗算',t:1,weak:1},{id:'amushi',n:'虫食い割り算（余りあり）',t:2},{id:'amushin',n:'虫食い割り算（余りなし）',t:1},{id:'amushim',n:'虫食い割り算（混合）',t:2},{id:'amix',n:'まぜまぜ計算',t:1},{id:'aadd',n:'足し算',t:0},{id:'asub',n:'引き算',t:0},{id:'amul',n:'かけ算（九九）',t:1},{id:'adiv',n:'割り算（余りなし）',t:1},{id:'adivr',n:'割り算（余りあり）',t:2},{id:'adivm',n:'割り算（混合）',t:2}],
  masu:[{id:'mx',n:'かけ算（九九）',t:2},{id:'ms',n:'引き算',t:1},{id:'ma',n:'足し算',t:0}],
  hissan:[{id:'hweak',n:'苦手な筆算',t:2,weak:1},{id:'add2',n:'2けた＋2けた',t:0},{id:'sub2',n:'2けた−2けた',t:0},{id:'mix3',n:'3けたの＋−・かけ算',t:1},{id:'mul22',n:'2けた×2けた',t:2},{id:'div1n',n:'÷1けた（余りなし）',t:2},{id:'div1r',n:'÷1けた（余りあり）',t:2},{id:'div1',n:'÷1けた（混合）',t:2},{id:'div22n',n:'2けた÷2けた（余りなし）',t:2},{id:'div22r',n:'2けた÷2けた（余りあり）',t:2},{id:'div22',n:'2けた÷2けた（混合）',t:2},{id:'div32n',n:'3けた÷2けた（余りなし）',t:2},{id:'div32r',n:'3けた÷2けた（余りあり）',t:2},{id:'div32',n:'3けた÷2けた（混合）',t:2}],
- sansu:[{id:'sweak',n:'苦手な算数',t:1,weak:1},{id:'stime',n:'時刻と時間',t:1},{id:'sunit',n:'長さ・重さ・かさの単位',t:1},{id:'sdec',n:'小数',t:1},{id:'sfrac',n:'分数',t:1},{id:'sword',n:'文章題',t:2},{id:'sfml',n:'公式を覚える',t:1},{id:'sfx',n:'図形を見て 式を選ぶ',t:1},{id:'sfb',n:'図形の 式の□を うめる',t:2},{id:'sfmc',n:'公式を使う',t:2},{id:'sc_a',n:'公式：面積',t:1},{id:'sc_c',n:'公式：長さ',t:1},{id:'sc_v',n:'公式：体積',t:1},{id:'sc_s',n:'公式：速さ',t:2},{id:'sc_r',n:'公式：割合',t:2},{id:'sc_m',n:'公式：平均',t:1},{id:'smix',n:'いろいろまぜて',t:2}]};
+ sansu:[{id:'sweak',n:'苦手な算数',t:1,weak:1},{id:'stime',n:'時刻と時間',t:1},{id:'sunit',n:'長さ・重さ・かさの単位',t:1},{id:'sdec',n:'小数',t:1},{id:'sfrac',n:'分数',t:1},{id:'sword',n:'文章題',t:2},{id:'sfml',n:'公式を覚える',t:1},{id:'sfp',n:'公式から 図形を選ぶ',t:1},{id:'sfr',n:'図と公式で 何が求められる？',t:1},{id:'sfx',n:'図形を見て 式を選ぶ',t:1},{id:'sfb',n:'図形の 式の□を うめる',t:2},{id:'sfmc',n:'公式を使う',t:2},{id:'sc_a',n:'公式：面積',t:1},{id:'sc_c',n:'公式：長さ',t:1},{id:'sc_v',n:'公式：体積',t:1},{id:'sc_s',n:'公式：速さ',t:2},{id:'sc_r',n:'公式：割合',t:2},{id:'sc_m',n:'公式：平均',t:1},{id:'smix',n:'いろいろまぜて',t:2}]};
 const KN={kanji:'漢字',anzan:'暗算',masu:'マス計算',hissan:'筆算',sansu:'算数'};
 const topic=(k,id)=>(TOP[k]||[]).find(x=>x.id===id);
 const DEFHW={am:[{k:'anzan',id:'amushi'},{k:'kanji',id:'k6'}],pm:[{k:'hissan',id:'add2'},{k:'hissan',id:'div22'},{k:'kanji',id:'k6'}]};
@@ -931,7 +932,7 @@ function printSheet(kind,id,n,withAns){const tp=topic(kind,id);if(!tp)return;con
  if(kind==='sansu'){const L=tp.weak?shuf(Object.values(S.weak.sansu).map(x=>x.d)).slice(0,n):Array.from({length:n},()=>genS(id));
   L.forEach((q,i)=>{if(q.kind==='f'){body+=`<div class="pq" style="flex-direction:column"><div><span class="no">(${i+1})</span> ${fmtF(q.s)}</div>${q.fig?`<div class="pfig">${q.fig}</div>`:''}<div style="font-size:16pt">${q.tpl.map(t=>typeof t==='object'?'<span class="pbx s"></span>':t).join(' ')}</div></div>`;ans+=`<div>(${i+1}) ${esc(q.a)}</div>`;return}
    const o=shuf([q.a,...q.w]);const k=o.indexOf(q.a);
-   body+=`<div class="pq" style="flex-direction:column"><div><span class="no">(${i+1})</span> ${fmtF(q.s)}</div>${q.fig?`<div class="pfig">${q.fig}</div>`:''}<div class="pch">${o.map((x,j)=>`<div>${KAN[j]}．${fmtF(x)}</div>`).join('')}</div><div style="text-align:right">答え <span class="pbx s"></span></div></div>`;
+   body+=`<div class="pq" style="flex-direction:column"><div><span class="no">(${i+1})</span> ${fmtF(q.s)}</div>${q.fig?`<div class="pfig">${q.fig}</div>`:''}<div class="pch">${o.map((x,j)=>`<div>${KAN[j]}．${q.pics?`<span style="display:inline-block;width:26mm;vertical-align:middle">${shapeIcon(x)}</span>`:fmtF(x)}</div>`).join('')}</div><div style="text-align:right">答え <span class="pbx s"></span></div></div>`;
    ans+=`<div>(${i+1}) ${KAN[k]}　${fmtF(q.a)}</div>`});
   body=`<div class="pg">${body}</div>`}
  if(kind==='anzan'){const L=tp.weak?shuf(Object.values(S.weak.anzan).map(x=>x.d)).slice(0,n):Array.from({length:n},()=>genA(id));
@@ -1021,7 +1022,28 @@ const FAM=[['正方形の周りの長さ','長方形の周りの長さ'],['正�
 const fmOK=(f,x)=>x!==f&&!FAM.some(g=>g.includes(f[0])&&g.includes(x[0]));
 function genFml(cat){const f=pick(cat?FM.filter(x=>x[2]===cat):FM),same=FM.filter(x=>fmOK(f,x)&&x[2]===f[2]),other=FM.filter(x=>fmOK(f,x)&&x[2]!==f[2]);
  if(Math.random()<.55){const bad=FAM.find(g=>g.includes(f[0]))?['底面積 × 高さ','たて × 横']:[];const ws=shuf([...same.map(x=>x[1]),...FMX[f[2]]]).filter(x=>x!==f[1]&&!(bad.includes(x)&&f[0]!=='角柱・円柱の体積'));while(ws.length<3)ws.push(pick(other)[1]);const fw=FIGW[f[0]];return FG(mk(`「${f[0]}」を 求める 公式は？`,f[1],ws),fw&&figSVG(fw[0],fw[1]))}
+ if(FIGW[f[0]]){const r=Math.random();if(r<.34)return genFmlFig(f[0]);if(r<.67)return genShapePick(f[0])}
  const ws=shuf(same.map(x=>x[0]));for(const x of shuf(other))if(ws.length<3)ws.push(x[0]);return mk(`「${f[1]}」で 求められるのは？`,f[0],ws)}
+const SHP={'正方形の面積':'正方形','正方形の周りの長さ':'正方形','長方形の面積':'長方形','長方形の周りの長さ':'長方形','平行四辺形の面積':'平行四辺形','三角形の面積':'三角形','台形の面積':'台形','ひし形の面積':'ひし形','円の面積':'円','円周の長さ':'円','立方体の体積':'立方体','直方体の体積':'直方体','角柱・円柱の体積':'円柱'};
+const SFAM=[['正方形','長方形','平行四辺形','ひし形'],['立方体','直方体','円柱']];
+function shapeIcon(n){const st='fill="#dff3ff" stroke="#1e9bd6" stroke-width="3" stroke-linejoin="round"';let g='';
+ if(n==='正方形')g=`<rect x="28" y="8" width="54" height="54" ${st}/>`;
+ else if(n==='長方形')g=`<rect x="12" y="16" width="86" height="40" ${st}/>`;
+ else if(n==='平行四辺形')g=`<path d="M30 12 H100 L80 60 H10 Z" ${st}/>`;
+ else if(n==='三角形')g=`<path d="M10 60 H100 L40 10 Z" ${st}/>`;
+ else if(n==='台形')g=`<path d="M35 12 H75 L100 60 H10 Z" ${st}/>`;
+ else if(n==='ひし形')g=`<path d="M55 6 L95 35 L55 64 L15 35 Z" ${st}/>`;
+ else if(n==='円')g=`<circle cx="55" cy="35" r="28" ${st}/>`;
+ else if(n==='立方体')g=`<path d="M30 24 L42 12 H82 L70 24 Z" fill="#c7e9fb" stroke="#1e9bd6" stroke-width="3" stroke-linejoin="round"/><path d="M70 24 L82 12 V52 L70 64 Z" fill="#b2def6" stroke="#1e9bd6" stroke-width="3" stroke-linejoin="round"/><rect x="30" y="24" width="40" height="40" ${st}/>`;
+ else if(n==='直方体')g=`<path d="M12 30 L26 18 H98 L84 30 Z" fill="#c7e9fb" stroke="#1e9bd6" stroke-width="3" stroke-linejoin="round"/><path d="M84 30 L98 18 V50 L84 62 Z" fill="#b2def6" stroke="#1e9bd6" stroke-width="3" stroke-linejoin="round"/><rect x="12" y="30" width="72" height="32" ${st}/>`;
+ else if(n==='円柱')g=`<path d="M30 14 V56 A25 8 0 0 0 80 56 V14" ${st}/><ellipse cx="55" cy="14" rx="25" ry="8" fill="#c7e9fb" stroke="#1e9bd6" stroke-width="3"/>`;
+ return `<svg class="shp" viewBox="0 0 110 70" role="img" aria-label="${n}">${g}</svg>`}
+function genShapePick(nm){const f=nm?FM.find(x=>x[0]===nm):pick(FM.filter(x=>SHP[x[0]]));const ans=SHP[f[0]];const fam=SFAM.find(g=>g.includes(ans))||[];
+ const pool=shuf([...new Set(Object.values(SHP))].filter(x=>x!==ans&&!fam.includes(x)));const q=mk(`「${f[1]}」は どの 図形の 公式？`,ans,pool.slice(0,3));q.pics=1;return q}
+function genFmlFig(nm){if(!nm){nm=pick(Object.keys(FIGW))}const f=FM.find(x=>x[0]===nm),fw=FIGW[nm];
+ const circ=nm.startsWith('円'),vol=f[2]==='v';const ansT=vol?'体積':nm==='円周の長さ'?'円周の長さ':nm.includes('周りの長さ')?'周りの長さ':'面積';
+ const opts=vol?['体積','底面の 面積','高さ','周りの長さ']:circ?['面積','円周の長さ','直径の長さ','体積']:['面積','周りの長さ','体積','高さ'];
+ return FG(mk(`この 図形で「${f[1]}」を 計算すると、何が 求められる？`,ansT,opts.filter(x=>x!==ansT)),figSVG(fw[0],fw[1]))}
 function genFmc(cat){const ty=cat?pick({a:[0,1,2,3,4],c:[5,11,12],v:[6,10],s:[7],r:[8],m:[9,13]}[cat]):R(0,13);
  if(ty===11){const a=R(3,15),b=a+R(1,8);return FG(mk(`たて ${a}cm、横 ${b}cmの 長方形の 周りの長さは？`,(a+b)*2+'cm',[a*b+'cm',(a+b)+'cm',(a*2+b)+'cm']),figSVG('rect',{a,b,la:`たて ${a}cm`,lb:`横 ${b}cm`}))}
  if(ty===12){const a=R(3,20);return FG(mk(`1辺 ${a}cmの 正方形の 周りの長さは？`,a*4+'cm',[a*a+'cm',a*2+'cm',(a+4)+'cm']),figSVG('sq',{a,lb:`1辺 ${a}cm`}))}
@@ -1066,8 +1088,8 @@ function prepF(q){if(q&&q.kind==='f'){q.in=q.ans.map(()=>'');q.f=0;q.st='';q.cs=
 function checkF(q){const v=q.in.map(x=>x===''?NaN:Number(x)),ok=v.map((x,i)=>x===q.ans[i]);
  for(const g of q.comm||[]){const want=g.map(i=>q.ans[i]).sort((x,y)=>x-y).join(','),got=g.map(i=>v[i]).sort((x,y)=>x-y).join(',');if(want===got)g.forEach(i=>ok[i]=true)}
  return ok}
-function genS(id){if(id==='smix')id=pick(['stime','sunit','sdec','sfrac','sword','sfml','sfmc','sfx','sfb']);
- if(id==='sfml')return genFml();if(id==='sfmc')return genFmc();if(id==='sfx')return genSfx();if(id==='sfb')return genSfb();if(id.startsWith('sc_')){const c=id[3],r=Math.random(),sh='acv'.includes(c);if(sh&&r<.2)return genSfx(c);if(sh&&r<.4)return genSfb(c);return Math.random()<.4?genFml(c):genFmc(c)}
+function genS(id){if(id==='smix')id=pick(['stime','sunit','sdec','sfrac','sword','sfml','sfmc','sfx','sfb','sfr','sfp']);
+ if(id==='sfml')return genFml();if(id==='sfr')return genFmlFig();if(id==='sfp')return genShapePick();if(id==='sfmc')return genFmc();if(id==='sfx')return genSfx();if(id==='sfb')return genSfb();if(id.startsWith('sc_')){const c=id[3],r=Math.random(),sh='acv'.includes(c);if(sh&&r<.2)return genSfx(c);if(sh&&r<.4)return genSfb(c);return Math.random()<.4?genFml(c):genFmc(c)}
  if(id==='stime'){const ty=R(0,2);
   if(ty===0){const h=R(1,10),m=R(0,11)*5,d=R(2,11)*5,t=h*60+m+d,a=TM(Math.floor(t/60),t%60);return mk(`${TM(h,m)}の ${d}分後は 何時何分ですか？`,a,[TM(h,(m+d)%60),TM(Math.floor(t/60)+1,t%60),TM(h,m+d>59?m+d-40:m+d+10),TM(Math.floor((h*60+m-d)/60),(h*60+m-d)%60)])}
   if(ty===1){const h=R(1,3),m=R(5,55),a=(h*60+m)+'分';return mk(`${h}時間${m}分は 何分ですか？`,a,[(h*100+m)+'分',(h*10+m)+'分',(h*60+m+10)+'分',(h*60-m)+'分'])}
@@ -1100,7 +1122,7 @@ function genS(id){if(id==='smix')id=pick(['stime','sunit','sdec','sfrac','sword'
 
 /* ---- 苦手リスト ---- */
 function wkKey(kind,it){if(kind==='kanji'||kind==='sansu')return it.s+'|'+it.a;if(it.mushi!==undefined)return 'm'+it.vals.join(',')+'@'+it.mushi;return [it.t,it.a,it.b,it.rem].join(',')}
-function wkData(kind,it){if(kind==='kanji')return{kind:it.kind,s:it.s,a:it.a,w:it.w};if(kind==='sansu')return it.kind==='f'?{kind:'f',s:it.s,a:it.a,fig:it.fig,tpl:it.tpl,ans:it.ans,comm:it.comm}:{kind:'c',s:it.s,a:it.a,w:it.w,fig:it.fig};
+function wkData(kind,it){if(kind==='kanji')return{kind:it.kind,s:it.s,a:it.a,w:it.w};if(kind==='sansu')return it.kind==='f'?{kind:'f',s:it.s,a:it.a,fig:it.fig,tpl:it.tpl,ans:it.ans,comm:it.comm}:{kind:'c',s:it.s,a:it.a,w:it.w,fig:it.fig,pics:it.pics};
  if(it.mushi!==undefined)return{t:'÷',mushi:it.mushi,vals:it.vals,ans:it.ans};return{t:it.t,a:it.a,b:it.b,ans:it.ans,rem:it.rem,id:it.id}}
 function weakMiss(kind,it){const W=S.weak[kind];if(!W)return;const k=wkKey(kind,it),o=W[k];if(o)delete W[k];W[k]={d:wkData(kind,it),m:(o?o.m:0)+1,c:0};const ks=Object.keys(W);while(ks.length>60)delete W[ks.shift()]}
 function weakHit(kind,it){const W=S.weak[kind];if(!W)return;const k=wkKey(kind,it),o=W[k];if(!o)return;o.c++;if(o.c>=2){delete W[k];S.weakCleared=(S.weakCleared||0)+1}}
@@ -1125,7 +1147,7 @@ function drawQ(){const v=$('#view');
   <div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button class="w" data-k="bs">消す</button><button data-k=".">.</button><button class="w" data-k="nx">次の□</button><button class="w" data-a="fcheck" style="grid-column:span 2;background:var(--forest);color:#fff">答え合わせ</button></div></div>`)}
  else if(Q.kind==='sansu'){const it=Q.items[Q.i];if(!it.o)it.o=shuf([it.a,...it.w]);
   v.innerHTML=frame(`算数・${Q.name}`,Q.i,Q.items.length,`<div class="qcard"><div><span class="tag k">算数</span>正しい答えを 選ぼう${it.re?' <b style="color:var(--ng)">もう一回！</b>':''}</div>${it.fig?`<div class="fig">${it.fig}</div>`:''}<div class="sent sq">${fmtF(it.s)}</div>
-  <div class="choices sm">${it.o.map((o,j)=>`<button data-c="${j}">${fmtF(o)}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`)}
+  <div class="choices sm ${it.pics?'pics':''}">${it.o.map((o,j)=>`<button data-c="${j}" ${it.pics?`aria-label="${o}"`:''}>${it.pics?shapeIcon(o):fmtF(o)}</button>`).join('')}</div><div class="fb" id="fb"></div></div>`)}
  if(Q.kind==='masu'){const{rs,cs,op}=Q;let h=`<table class="masu"><tr><th class="op">${op}</th>${cs.map(c=>`<th>${c}</th>`).join('')}</tr>`;
   rs.forEach((r,i)=>{h+=`<tr><th>${r}</th>`+cs.map((c,j)=>{const k=i*5+j,a=mAns(r,c);let cl=k===Q.sel&&!Q.done?'on':'';if(Q.done)cl=+Q.v[k]===a&&Q.v[k]!==''?'ok':'ng';
    return `<td class="${cl}"><button data-m="${k}" aria-label="${r}${op}${c}">${Q.done&&cl==='ng'?`<s>${Q.v[k]}</s><small>${a}</small>`:Q.v[k]}</button></td>`}).join('')+'</tr>'});
@@ -1170,7 +1192,7 @@ function readH(arr){const s=arr.map(x=>x===''?' ':x).join('').trim();return s===
 function answerK(j){if(Q.lock)return;Q.lock=true;const it=Q.items[Q.i],ok=it.o[j]===it.a;
  document.querySelectorAll('.choices button').forEach((b,k)=>{if(it.o[k]===it.a)b.classList.add('ok');else if(k===j)b.classList.add('ng')});
  if(ok){Q.ok++;S.solved++;if(!it.re){Q.earn+=K[Q.t];Q.units++;weakHit(Q.kind,it)}}else{weakMiss(Q.kind,it);if(!it.re)Q.items.push({...it,re:1,o:null})}
- $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?(it.re?'正解！ 覚えたね':'正解！ +'+K[Q.t]):'おしい！ 答えは「'+(Q.kind==='sansu'?fmtF(it.a):esc(it.a))+'」'}</span><button class="btn" data-a="next">${Q.i+1>=Q.items.length?'結果へ':'次へ'}</button>`;$('[data-a=next]').focus()}
+ $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?(it.re?'正解！ 覚えたね':'正解！ +'+K[Q.t]):'おしい！ 答えは「'+(Q.kind==='sansu'?fmtF(it.a):esc(it.a))+'」'+(it.pics?shapeIcon(it.a).replace('class="shp"','class="shp mini"'):'')}</span><button class="btn" data-a="next">${Q.i+1>=Q.items.length?'結果へ':'次へ'}</button>`;$('[data-a=next]').focus()}
 function key(k){
  if(Q.kind==='masu'&&!Q.done){if(k==='bs')Q.v[Q.sel]=Q.v[Q.sel].slice(0,-1);else if(k==='nx')Q.sel=(Q.sel+1)%Q.N;else if(Q.v[Q.sel].length<2){Q.v[Q.sel]+=k;if(Q.v[Q.sel].length===2)nextEmpty()}drawQ()}
  if(Q.kind==='anzan'){const p=Q.items[Q.i];if(p.st)return;if(k==='bs')p.in[p.f]=p.in[p.f].slice(0,-1);else if(k==='sw')p.f=1-p.f;else if(p.in[p.f].length<(p.f?1:3))p.in[p.f]+=k;drawQ()}
