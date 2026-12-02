@@ -297,6 +297,11 @@ table.qt{border-collapse:collapse;margin:6px 0;font-size:.8em}table.qt th,table.
 .tgsum{display:block;font-size:12px;font-weight:700;color:var(--sub)}
 .back{background:#fff4f7;border:3px solid #ffd3df;border-radius:20px;padding:12px 14px;margin:14px auto;max-width:520px;text-align:left}
 .back .btn{width:100%;margin-top:8px;text-align:left}
+.adv{list-style:none;padding:0;margin:8px 0}.adv li{padding:10px 0;border-bottom:1px solid var(--line)}
+.adv .ah{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.adv .ah b{flex:1 1 180px}
+.atag{font-size:12px;font-weight:800;border-radius:99px;padding:2px 10px;color:#fff;white-space:nowrap}
+.atag.back{background:var(--p)}.atag.again{background:#f08a24}.atag.more{background:var(--b)}.atag.next{background:var(--g)}.atag.try{background:#8e5cc8}
+.adv p{margin:2px 0 6px;font-size:14px;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -1345,12 +1350,29 @@ function study(){const unit={kanji:t=>`1問 ${K[t]}枚`,sansu:t=>`1問 ${K[t]}�
  return `${SETS.map(([set,title])=>{const L=hwList(set);return L.length?`<section class="card" style="margin-bottom:16px"><h2>${title}</h2><div class="lv">${L.map(x=>x.ok?`<div class="muted" style="padding:8px 14px">✓ ${KN[x.k]}：${x.tp.n}（できた）</div>`:btn(x.k,x.tp).replace('<span>',`<span>${KN[x.k]}：`)).join('')}</div></section>`:''}).join('')}
  ${tgCard()}<div class="study">${c('anzan','筆算を使わずに 頭で計算。10問。余りがないときは 余りのマスは空のままでOK')}${c('kanji','読みと書きの4たく10問。まちがえた問題は 最後に もう一回出るよ')}${c('hissan','5問。割り算は 余りも入れよう（余りがないときは 空のままでOK）')}${c('masu','5×5の25マス。タイムも計るよ')}${c('sansu','4たく10問。時刻・単位・小数・分数・文章題・公式')}</div>`}
 let tgG=0;
-const tgRate=id=>{const r=S.tg&&S.tg[id];return r&&r.n?Math.round(r.f/r.n*100):null};
+const tgRate=id=>{const r=S.tg&&S.tg[id];if(!r||!r.n)return null;const h=r.h&&r.h.length?r.h:[[r.n,r.f]],n=h.reduce((a,x)=>a+x[0],0),f=h.reduce((a,x)=>a+x[1],0);return n?Math.round(f/n*100):null};
 function tgCard(){const g=tgG||(S.tgLast&&TU[S.tgLast]?TU[S.tgLast].g:4);
  const L=TANGEN.U.filter(u=>u.g===g);
  return `<section class="card" style="margin-bottom:16px"><h2>算数の単元</h2><p class="muted">学校の 算数の 単元ごとの 問題。10問（4たく か 数字を入れる）。むずかしかったら 前の 単元に もどれるよ</p>
  <div class="tabs2">${[1,2,3,4,5,6].map(x=>`<button data-tgg="${x}" aria-pressed="${x===g}">${x}年</button>`).join('')}</div>
  <div class="lv">${L.map(u=>{const tp=topic('tangen',u.id),rt=tgRate(u.id);return `<button data-s="tangen" data-l="${u.id}"><span>${CIRC[u.n]} ${esc(u.name)}<small>${rt===null?'まだ やっていない':`正答率 ${rt}%・${S.tg[u.id].c}回`}</small></span><span class="pill" style="flex-direction:column;align-items:flex-end;gap:0"><span class="pill"><span class="cn"></span>1問 ${K[tp.t]}枚</span><small>1問 ${S.yen[tp.t]}円</small></span></button>`}).join('')}</div></section>`}
+function tgAdvice(){const st=S.tg||{},rt=id=>tgRate(id),ids=Object.keys(st).filter(id=>TU[id]&&st[id].n>=3),cur=new Set((S.hwset.tg||[]).filter(Boolean).map(h=>h.id)),recs=[],has=id=>recs.some(r=>r.id===id);
+ const add=(id,tag,cls,why)=>{if(TU[id]&&!has(id))recs.push({id,tag,cls,why})};
+ const weak=ids.filter(id=>rt(id)<70).sort((a,b)=>rt(a)-rt(b)),mid=ids.filter(id=>rt(id)>=70&&rt(id)<90).sort((a,b)=>rt(a)-rt(b)),good=ids.filter(id=>rt(id)>=90).sort((a,b)=>(st[b].last||'').localeCompare(st[a].last||''));
+ for(const id of weak){const pre=TU[id].pre.filter(p=>TU[p]).sort((a,b)=>(rt(a)??-1)-(rt(b)??-1)),p=pre.find(x=>rt(x)===null||rt(x)<90);
+  if(p)add(p,'まず もどる','back',`「${tuName(id)}」の正答率が ${rt(id)}%です。この単元の 前に習う単元${rt(p)===null?'（まだ やっていません）':`（正答率 ${rt(p)}%）`}で 土台を かためるのが おすすめです。`);
+  add(id,'くりかえす','again',`最近の正答率 ${rt(id)}%。${p?'前の単元が 9割 できたら、もう一度 取り組みましょう。':'例題を いっしょに 見ながら、くりかえし 取り組みましょう。'}`)}
+ for(const id of mid)add(id,'もう少し','more',`最近の正答率 ${rt(id)}%。あと少しで 定着します。2〜3日 続けると 安定しやすいです。`);
+ for(const id of good)for(const x of TANGEN.U.filter(u=>u.pre.includes(id)&&!st[u.id]).slice(0,1))add(x.id,'つぎへ','next',`「${tuName(id)}」は 正答率 ${rt(id)}%で よくできています。次に進める単元です。`);
+ const others=[];for(const[dk,r]of Object.entries(S.days)){if(!r.list||dnum(today())-dnum(dk)>28)continue;for(const[lk,e]of Object.entries(r.list)){if(!e.n||lk.startsWith('tangen:'))continue;const o=others.find(x=>x.lk===lk)||(others.push({lk,n:0,f:0}),others[others.length-1]);o.n+=e.n;o.f+=e.f}}
+ const low=others.filter(o=>o.n>=10&&o.f/o.n<.7).map(o=>{const[k,id]=o.lk.split(':'),tp=topic(k,id);return `${KN[k]}：${tp?tp.n:id}（${Math.round(o.f/o.n*100)}%）`});
+ let body;
+ if(!recs.length&&!ids.length){const st0=['4-2','4-6','4-12'].filter(x=>TU[x]);st0.forEach(x=>add(x,'ためす','try','まだ 単元の記録が ありません。まず いくつか 取り組んで、正答率を 見てみましょう。'));}
+ body=recs.slice(0,6).map(r=>`<li><div class="ah"><span class="atag ${r.cls}">${r.tag}</span><b>${tuName(r.id)}</b>${cur.has(r.id)?'<span class="done">宿題に 入っています</span>':`<button class="btn alt" data-a="tgadd" data-id="${r.id}" style="min-height:40px;padding:4px 12px;font-size:14px">単元の宿題に入れる</button>`}</div><p>${r.why}</p></li>`).join('');
+ return `<div class="card" style="background:var(--soft);box-shadow:none;margin:10px 0"><h3>💡 やったほうがいい 単元</h3><p class="muted" style="margin:0">算数の単元の「最近3回の正答率」（1回目で正解した割合・3問以上）から 選んでいます。7割未満は 前の単元へ、9割以上は 次の単元へ 進めるのが 目安です。</p>
+ ${body?`<ul class="adv">${body}</ul>`:'<p>今は とくに ありません。よく できています！</p>'}
+ ${ids.length?`<p class="muted" style="margin:6px 0 0">記録のある単元：${ids.length}　（9割以上 ${good.length}・7〜9割 ${mid.length}・7割未満 ${weak.length}）</p>`:''}
+ ${low.length?`<p class="muted" style="margin:6px 0 0">そのほかの勉強で 正答率が 低いもの（最近4週間）：${low.join('、')}。朝・夜の宿題に 入れるのも おすすめです。</p>`:''}</div>`}
 function shop(){const tabs=[['care','お世話'],['egg','生きもの'],['deco','かざり'],['train','電車']];let items='';
  if(shopLocked())return `<h2>${esc(S.name)}のお店</h2><section class="card center"><div style="font-size:48px">🏪💤</div><h2>宿題が 終わったら お店が 開くよ</h2>${SETS.map(([set,title])=>{const L=hwList(set);return L.length?`<h3 style="margin-top:12px">${title}</h3><ul class="hw" style="text-align:left">${L.map(x=>`<li><span>${KN[x.k]}：${x.tp.n}</span>${x.ok?'<span class="done">できた！</span>':`<button class="btn" style="min-height:40px;padding:4px 14px" data-s="${x.k}" data-l="${x.id}">やる</button>`}</li>`).join('')}</ul>`:''}).join('')}</section>`;
  if(shopTab==='care')items=CARE.map(it=>`<div class="item"><svg viewBox="0 0 220 80"><rect x="80" y="20" width="60" height="44" rx="8" fill="#e9c46a"/><rect x="80" y="14" width="60" height="12" rx="4" fill="#c98d00"/><text x="110" y="52" text-anchor="middle" font-size="20" font-weight="900" fill="#3a2a00">×${it.q}</text></svg><b>${it.n}</b><span class="muted">${it.d}</span><button class="btn" data-buy="care:${it.id}" ${S.coins<it.p?'disabled':''}><span class="pill"><span class="cn"></span>${it.p}枚で買う</span></button></div>`).join('');
@@ -1407,7 +1429,7 @@ function parentArea(){const I=(id,ph)=>`<input type="password" inputmode="numeri
  <p class="muted">「次はこれ！」ボタン、途中で「おわる」を押しても それまでの分がもらえること、まちがえたときの「おしい！」は、いつも 使えます。</p></details>
  ${printArea()}
  <details open><summary>お店のルール</summary><label class="row" style="gap:10px;min-height:44px"><input type="checkbox" id="shopLock" ${S.shopLock?'checked':''} style="width:24px;height:24px"> 宿題が 全部 終わるまで お店を 使えないようにする</label><p class="muted">オンにすると、その日の朝と夜の宿題が 全部終わるまで お店では 買い物ができません。</p></details>
- <details open><summary>毎日のしゅくだい</summary><p class="muted">朝・夜・単元の宿題で、それぞれ4つまで選べます。「単元の宿題」には 算数の単元（1〜6年）を入れられます。変えると、その日のその欄は「まだ」にもどります。</p>${SETS.map(([set,title])=>`<h3 style="margin-top:12px">${title}</h3><div class="lv">${[0,1,2,3].map(i=>{const cur=S.hwset[set][i],sel=(k,x)=>cur&&cur.k===k&&cur.id===x.id?'selected':'';return `<select data-hw="${set}:${i}" aria-label="${title}${i+1}" style="font:inherit;font-size:17px;min-height:44px;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%"><option value="">なし</option>${set==='tg'?[1,2,3,4,5,6].map(g=>`<optgroup label="${g}年">${TOP.tangen.filter(x=>TU[x.id].g===g).map(x=>`<option value="tangen:${x.id}" ${sel('tangen',x)}>${x.n}</option>`).join('')}</optgroup>`).join(''):Object.keys(TOP).filter(k=>k!=='tangen').map(k=>`<optgroup label="${KN[k]}">${TOP[k].filter(x=>!x.weak).map(x=>`<option value="${k}:${x.id}" ${sel(k,x)}>${KN[k]}：${x.n}</option>`).join('')}</optgroup>`).join('')}</select>`}).join('')}</div>`).join('')}</details>
+ <details open><summary>毎日のしゅくだい</summary><p class="muted">朝・夜・単元の宿題で、それぞれ4つまで選べます。「単元の宿題」には 算数の単元（1〜6年）を入れられます。変えると、その日のその欄は「まだ」にもどります。</p>${tgAdvice()}${SETS.map(([set,title])=>`<h3 style="margin-top:12px">${title}</h3><div class="lv">${[0,1,2,3].map(i=>{const cur=S.hwset[set][i],sel=(k,x)=>cur&&cur.k===k&&cur.id===x.id?'selected':'';return `<select data-hw="${set}:${i}" aria-label="${title}${i+1}" style="font:inherit;font-size:17px;min-height:44px;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%"><option value="">なし</option>${set==='tg'?[1,2,3,4,5,6].map(g=>`<optgroup label="${g}年">${TOP.tangen.filter(x=>TU[x.id].g===g).map(x=>`<option value="tangen:${x.id}" ${sel('tangen',x)}>${x.n}</option>`).join('')}</optgroup>`).join(''):Object.keys(TOP).filter(k=>k!=='tangen').map(k=>`<optgroup label="${KN[k]}">${TOP[k].filter(x=>!x.weak).map(x=>`<option value="${k}:${x.id}" ${sel(k,x)}>${KN[k]}：${x.n}</option>`).join('')}</optgroup>`).join('')}</select>`}).join('')}</div>`).join('')}</details>
  ${syncArea()}
  <details><summary>データの引っこし・リセット</summary><p class="muted">データはこの端末のブラウザに保存されます。別の端末に移すときは、下のコードをコピーして、移した先の「読みこむ」に貼りつけてください。</p>
  <textarea id="bk" aria-label="バックアップコード">${esc(btoa(unescape(encodeURIComponent(JSON.stringify(S)))))}</textarea>
@@ -1821,7 +1843,7 @@ function showBadges(nb){if(!nb.length)return;setTimeout(()=>{zoomCard(null,`<div
 function finish(){lastEnd=Date.now();const total=Q.kind==='masu'?Q.N:Q.items.filter(x=>!x.re).length,first=Q.kind==='masu'?Q.ok:Q.items.length-total;
  const pf=Q.kind==='masu'?Q.ok===Q.N:Q.items.length===total;
  let bonus=0;if((Q.kind==='kanji'||Q.kind==='sansu'||Q.kind==='tangen')&&pf){bonus=3;Q.earn+=3}
- let tgBack='';if(Q.kind==='tangen'){const r=S.tg[Q.topic]||{n:0,f:0,c:0};r.n+=total;r.f+=Q.units;r.c++;r.last=today();S.tg[Q.topic]=r;tgBack=backCard(Q.topic,total?Q.units/total:1)}
+ let tgBack='';if(Q.kind==='tangen'){const r=S.tg[Q.topic]||{n:0,f:0,c:0};r.n+=total;r.f+=Q.units;r.c++;r.last=today();r.h=(r.h||[]).concat([[total,Q.units]]).slice(-3);S.tg[Q.topic]=r;tgBack=backCard(Q.topic,total?Q.units/total:1)}
  const dd=today(),firstToday=!S.days[dd];
  const yen=Q.units*S.yen[Q.t];S.earned=(S.earned||0)+yen;S.allow=allowNow();
  recordDay(total,Q.kind==='masu'?Q.ok:Q.units);
@@ -1867,6 +1889,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='hcheck')return hcheck();
  if(a==='fcheck')return fcheck();
  if(a==='tcheck')return tcheck();
+ if(a==='tgadd'){if(!unlocked)return;const id=d.id,L=S.hwset.tg||(S.hwset.tg=[]);if(L.some(h=>h&&h.id===id)){toast('もう 入っています');return}let i=-1;for(let j=0;j<4;j++)if(!L[j]){i=j;break}if(i<0){toast('単元の宿題が いっぱいです。下で 1つ「なし」に してください');return}L[i]={k:'tangen',id};S.hw.tg[i]=0;saveCfg();toast(`${tuName(id)} を 単元の宿題に 入れたよ`);return render()}
  if(a==='finish')return finish();
  if(a==='copy'){S.lastBk=today();save();const ta=$('#bk');try{navigator.clipboard.writeText(ta.value).then(()=>toast('コピーしたよ'),()=>{ta.select();toast('選んだので コピーしてね')})}catch(err){ta.select()}return}
  if(a==='load'){if(!unlocked)return;try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));const pk=S.pin;S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.pin=pk;migrate();fixState();saveCfg();toast('読みこんだよ');render()}catch(err){toast('コードが ちがうみたい')}return}
