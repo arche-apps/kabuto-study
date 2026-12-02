@@ -62,7 +62,7 @@ h2{font-size:22px;margin:0 0 8px;line-height:1.3}h3{font-size:18px;margin:0 0 6p
 .item{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .item svg{width:100%;height:80px;background:var(--soft);border-radius:12px}
 .item.sel{outline:3px solid var(--coin)}
-.qtop{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.qtop{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ttsrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}.ttsrow .btn{min-height:40px;padding:4px 14px;font-size:15px}.ttsrow .btn.on{background:var(--forest);color:#fff}
 .qtop .t{font-weight:900;flex:1}
 .track{position:relative;height:70px;margin:4px 0 14px}
 .track .rail{position:absolute;left:0;right:0;bottom:8px;height:10px;background:repeating-linear-gradient(90deg,var(--wood) 0 6px,transparent 6px 18px);border-top:3px solid #888;border-bottom:3px solid #888}
@@ -1326,7 +1326,7 @@ function sparkle(){if(MO())return;const sc=$('.scene');if(!sc)return;const r=sc.
 let view='home',shopTab='care';
 function head(){$('#hdName').textContent=S.name;$('#hdCoin').textContent=S.coins;$('#hdFood').textContent=S.food;$('#hdYen').textContent=S.allow}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2400)}
-function go(v){if(PARENT())v='zukan';view=v;Q=null;unlocked=false;resetArm=false;payArm=false;relArm=false;syoffArm=false;sylocalArm=false;$('#tabs').hidden=false;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));render();scrollTo(0,0);if(!MO())$('#view').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
+function go(v){TTS.stop();TTS.last='';if(PARENT())v='zukan';view=v;Q=null;unlocked=false;resetArm=false;payArm=false;relArm=false;syoffArm=false;sylocalArm=false;$('#tabs').hidden=false;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));render();scrollTo(0,0);if(!MO())$('#view').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
 function render(){try{seBtn();syncChip();document.body.classList.toggle('pmode',PARENT());if(PARENT())view='zukan';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));document.body.classList.toggle('calm',!!(S.ease&&S.ease.calm));head();const f={home,study,shop,zukan}[view];$('#view').innerHTML=f()}catch(err){console.error(err);Q=null;$('#tabs').hidden=false;$('#view').innerHTML=`<div class="qcard center"><h2>画面を うまく 表示できませんでした</h2><p class="muted">記録は 消えていません。下のボタンで もどってください。</p><p class="muted" style="font-size:12px">${esc(String(err&&err.message||err))}</p><div class="row" style="justify-content:center"><button class="btn" data-go="home">育てる画面に もどる</button></div></div>`;if(view!=='home'&&!render.retry){render.retry=1;}}}
 
 const hwList=set=>S.hwset[set].map((h,i)=>h&&topic(h.k,h.id)?{...h,i,tp:topic(h.k,h.id),ok:S.hw[set][i]===1||S.hw[set][i]===h.k+':'+h.id}:null).filter(Boolean);
@@ -1334,7 +1334,10 @@ const hwAll=set=>{const L=hwList(set);return L.length>0&&L.every(x=>x.ok)};
 const hwDone=()=>SETS.filter(([set])=>set!=='tg').every(([set])=>{const L=hwList(set);return !L.length||L.every(x=>x.ok)});
 const shopLocked=()=>!!S.shopLock&&!hwDone();
 const needBk=()=>(Object.keys(S.days).length>=3||S.raised>0)&&(!S.lastBk||dnum(today())-dnum(S.lastBk)>=14)&&S.bkHide!==today();
-function nextHwBtn(){const all=SETS.flatMap(([set,title])=>hwList(set).map(x=>({...x,title})));if(!all.length)return '';const nx=all.find(x=>!x.ok),done=all.filter(x=>x.ok).length;
+const WKL=[['kanji','kweak'],['anzan','aweak'],['hissan','hweak'],['sansu','sweak']];
+const wkList=()=>WKL.map(([k,id])=>({k,id,tp:topic(k,id),c:wkCount(k)})).filter(x=>x.tp&&x.c>0);
+function nextHwBtn(){const all=SETS.flatMap(([set,title])=>hwList(set).map(x=>({...x,title})));const wl=wkList();if(!all.length&&!wl.length)return '';const nx=all.find(x=>!x.ok),done=all.filter(x=>x.ok).length;
+ if(!nx&&wl.length){const w=wl[0];return `<button class="nexthw" data-s="${w.k}" data-l="${w.id}"><span class="nlab">▶ 次は これ！<small>${all.length?'宿題は ぜんぶ できた・':''}苦手問題 あと${w.c}問</small></span><b>${w.tp.n}</b></button>`}
  if(!nx)return `<div class="notice" style="margin:0 0 14px;justify-content:center"><span class="ic" style="font-size:28px">🎉</span><span><b>今日の宿題 ぜんぶ できた！</b></span></div>`;
  return `<button class="nexthw" data-s="${nx.k}" data-l="${nx.id}"><span class="nlab">▶ 次は これ！<small>${done}/${all.length} できた・${nx.title}</small></span><b>${KN[nx.k]}：${nx.tp.n}</b></button>`}
 function streakLine(){const st=streak(),done=!!S.days[today()],nx=nextMs(done?st:st);
@@ -1356,6 +1359,7 @@ function home(){const s=stage(),ST=STG(),A=AD(),C=CRE[cre()],nx=ST[s+1];
  <section class="card">${streakLine()}${SETS.map(([set,title])=>{const L=hwList(set);if(!L.length)return '';return `<h2>${title}</h2>
  <ul class="hw">${L.map(x=>`<li><span>${KN[x.k]}：${x.tp.n}</span>${x.ok?'<span class="done">できた！</span>':`<button class="btn" style="min-height:40px;padding:4px 14px" data-s="${x.k}" data-l="${x.id}">やる</button>`}</li>`).join('')}</ul>
  ${S.hw.got[set]?'<p class="done">ごほうびは もらったよ。えらい！</p>':hwAll(set)?`<button class="btn gold" data-a="claim" data-set="${set}">ごほうびを もらう</button>`:'<p class="muted">全部終わると、お世話が1回分もらえるよ</p>'}`}).join('<div style="height:14px"></div>')||'<h2>宿題</h2><p class="muted">宿題は ありません</p>'}
+ ${(()=>{const wl=wkList();return wl.length?`<div style="height:14px"></div><h2>苦手問題</h2><ul class="hw">${wl.map(x=>`<li><span>${x.tp.n}（あと${x.c}問）</span><button class="btn" style="min-height:40px;padding:4px 14px" data-s="${x.k}" data-l="${x.id}">やる</button></li>`).join('')}</ul><p class="muted">2回つづけて 正解すると 1問 消えるよ。0問に なるまで がんばろう！</p>`:''})()}
  <h3 style="margin-top:18px">もらえるおこづかい</h3><div class="row" style="justify-content:space-between"><span class="big" style="font-size:40px">${S.allow}<small style="font-size:20px">円</small></span><span class="muted">1問正解で<br>簡単 ${S.yen[0]}円・ふつう ${S.yen[1]}円・難しい ${S.yen[2]}円</span></div><p class="muted">初めの1回で正解した問題がおこづかいになるよ（マス計算は5マスで1問）</p>
  <h3 style="margin-top:18px">今の電車</h3><div style="background:var(--soft);border-radius:14px;padding:6px 10px">${trainSVG(S.train)}</div></section></div>`}
 
@@ -1475,7 +1479,7 @@ let resetArm=false,payArm=false,relArm=false;
 let Q=null;
 function frame(title,done,total,inner){const p=total?Math.min(1,done/total):0;
  return `<div class="qtop"><button class="btn alt" data-a="quit">おわる</button><span class="t">${title}</span><span class="pill"><span class="cn"></span>+${Q.earn}</span></div>
- <div class="track"><div class="rail"></div><span class="goal">ゴール</span><div class="tr" style="left:calc((100% - 150px) * ${p})">${trainSVG(S.train)}</div></div>${inner}`}
+ <div class="track"><div class="rail"></div><span class="goal">ゴール</span><div class="tr" style="left:calc((100% - 150px) * ${p})">${trainSVG(S.train)}</div></div>${TTS.ok()?`<div class="ttsrow"><button class="btn alt" data-a="tts">🔈 問題を 読む</button><button class="btn alt ${TTS.auto()?'on':''}" data-a="ttsauto" aria-pressed="${TTS.auto()}">自動で 読む：${TTS.auto()?'ON':'OFF'}</button></div>`:''}${inner}`}
 /* ---------- プリント ---------- */
 function printSheet(kind,id,n,withAns){const tp=topic(kind,id);if(!tp)return;const KAN='アイウエ';
  const head=(sub)=>`<div class="ph"><h1>${esc(KN[kind])}：${esc(tp.n)}${sub?'　'+sub:''}</h1><div class="f">名前<span></span></div><div class="f">日付<span style="min-width:18mm"></span></div>${sub?'':`<div class="f">点数<span style="min-width:12mm"></span>/${kind==='masu'?100:n}</div>`}</div>`;
@@ -1726,7 +1730,24 @@ function backCard(id,rate){const u=TU[id];if(!u)return '';
  const pre=u.pre.filter(p=>TU[p]).sort((a,b)=>(tgRate(a)??-1)-(tgRate(b)??-1));if(!pre.length)return `<div class="back"><b>むずかしかったね。もう一回 やってみよう</b><p class="muted" style="margin:4px 0 0">まちがえた 問題は 「れい」を 見ながら ゆっくり やろう</p></div>`;
  return `<div class="back"><b>むずかしかったね。前の 単元で 力を つけよう</b><p class="muted" style="margin:4px 0 0">この 単元の 前に 習う 単元だよ。できたら もう一回 この 単元に もどろう</p>
  ${pre.map((p,i)=>`<button class="btn ${i?'alt':'gold'}" data-s="tangen" data-l="${p}">${i?'':'▶ つぎは これ！ '}${tuName(p)}${tgRate(p)!==null?`<small class="tgsum">正答率 ${tgRate(p)}%</small>`:''}</button>`).join('')}</div>`}
-function drawQ(){const v=$('#view');if(Q.kind==='tangen')return drawT(v);
+const TTS={ok:()=>'speechSynthesis' in window,auto:()=>{try{return localStorage.getItem('kabuto-tts-auto')==='1'}catch(e){return false}},
+ setAuto(v){try{localStorage.setItem('kabuto-tts-auto',v?'1':'0')}catch(e){}},stop(){try{speechSynthesis.cancel()}catch(e){}},last:'',
+ say(t){if(!this.ok()||!t)return;this.stop();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.9;const v=speechSynthesis.getVoices().find(x=>/^ja/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}};
+function ttsNorm(t){return t.replace(/[×✕]/g,' かける ').replace(/÷/g,' わる ').replace(/[+＋]/g,' たす ').replace(/(\d)\s*[−\-ー－]\s*(?=\d)/g,'$1 ひく ').replace(/[=＝]/g,' は ').replace(/[□■]/g,' しかく ').replace(/[？?]/g,'').replace(/――/g,'').replace(/\s+/g,' ').trim()}
+function ttsText(){if(!Q)return '';const c=$('#view .qcard');if(!c)return '';
+ if(Q.kind==='masu')return `マス計算。左の数 ${Q.op} 上の数 を 計算しよう`.replace(/[×+−\-÷]/g,m=>({'×':'かける','+':'たす','−':'ひく','-':'ひく','÷':'わる'})[m]);
+ if(Q.kind==='hissan'){const p=Q.items[Q.i];return '筆算。マスに 答えを 書こう'}
+ const x=c.cloneNode(true);x.querySelectorAll('.pad,.fb,.fig,svg,b,.tag,.choices,.hs').forEach(e=>e.remove());
+ const fr=r=>r.querySelectorAll('.fr').forEach(e=>{const[n,d]=[...e.children].map(z=>z.textContent);e.replaceWith(` ${d}ぶんの${n} `)});fr(x);
+ x.querySelectorAll('u').forEach(e=>e.replaceWith(' せんの ことば '));x.querySelectorAll('.blank').forEach(e=>e.replaceWith(` 「${e.textContent}」 `));
+ x.querySelectorAll('button').forEach(e=>e.replaceWith(e.textContent.trim()&&!/^[\s　]*$/.test(e.textContent)?' '+e.textContent+' ':' しかく '));
+ const isF=z=>/[\d)）]\s*[×÷+＋−\-－=＝]\s*[\d(（□]|[×÷+＋−－=＝]\s*[□]|^[\d\s.]+[×÷+＋−\-－]/.test(z);
+ let t=[...x.children].map(e=>e.textContent.trim()).filter(Boolean).flatMap(z=>z.split(/(?<=[。？?])/)).map(z=>z.trim()).filter(z=>z&&!isF(z)).join('。 ');
+ const ch=c.querySelector('.choices'),it=Q.items&&Q.items[Q.i];
+ if(ch&&!(Q.kind==='kanji'&&it&&it.kind!=='y')){const cs=[...ch.querySelectorAll('button')].map(b=>{const y=b.cloneNode(true);fr(y);return b.getAttribute('aria-label')||y.textContent.trim()});if(!cs.some(isF))t+='。 '+cs.map((c,j)=>`${j+1}ばん、${c}`).join('。 ')}
+ return ttsNorm(t.replace(/\n+/g,'。 ')).replace(/(。\s*)+/g,'。 ')}
+function drawQ(){drawQ0();if(!Q)return;const key=Q.kind+'|'+Q.name+'|'+Q.i+'|'+(Q.items&&Q.items[Q.i]&&Q.items[Q.i].re?1:0);if(key!==TTS.last){TTS.last=key;if(TTS.auto())setTimeout(()=>TTS.say(ttsText()),250)}}
+function drawQ0(){const v=$('#view');if(Q.kind==='tangen')return drawT(v);
  if(Q.kind==='kanji'){const it=Q.items[Q.i];let sent,opts,lead;
   if(it.kind==='y'){sent=esc(it.s).replace(/\[(.+?)\]/,'<u>$1</u>');lead='<span class="tag">読み</span>――線の漢字の読みを 選ぼう'}
   else{sent=esc(it.s).replace(/\[(.+?)\]/,'<span class="blank">$1</span>');lead='<span class="tag k">書き</span>――線を漢字にすると どれ？'}
@@ -1824,7 +1845,7 @@ function previewQ(kind,id,tp){$('#tabs').hidden=true;scrollTo(0,0);const N=kind=
  <p class="muted">とちゅうで「おわる」を おしても、それまでに 正解した分の コインは もらえるよ</p>
  <div class="row" style="justify-content:center"><button class="btn alt" data-go="study">やめておく</button><button class="btn" data-s="${kind}" data-l="${id}" data-ok="1">はじめる</button></div></div>`}
 function recordDay(total,firstOK){const dd=today(),first=!S.days[dd],r=S.days[dd]||{n:0,q:0};r.n++;r.q+=Q.ok;r.list=r.list||{};const lk=Q.kind+':'+Q.topic,e=r.list[lk]||{c:0,q:0};e.c++;e.q+=Q.ok;e.n=(e.n||0)+total;e.f=(e.f||0)+firstOK;r.list[lk]=e;S.days[dd]=r;return first}
-function partialEnd(){lastEnd=Date.now();SE.play('coin');const yen=Q.units*S.yen[Q.t],cur=Q.items&&Q.items[Q.i],ans=Q.kind==='masu'?Q.N:Math.min(Q.i+((Q.kind==='kanji'||Q.kind==='sansu')?(Q.lock?1:0):(cur&&cur.st?1:0)),Q.items.filter(x=>!x.re).length);S.earned=(S.earned||0)+yen;S.allow=allowNow();recordDay(ans,Q.kind==='masu'?Q.ok:Q.units);const st=streak();S.best=Math.max(S.best||0,st);
+function partialEnd(){TTS.stop();lastEnd=Date.now();SE.play('coin');const yen=Q.units*S.yen[Q.t],cur=Q.items&&Q.items[Q.i],ans=Q.kind==='masu'?Q.N:Math.min(Q.i+((Q.kind==='kanji'||Q.kind==='sansu')?(Q.lock?1:0):(cur&&cur.st?1:0)),Q.items.filter(x=>!x.re).length);S.earned=(S.earned||0)+yen;S.allow=allowNow();recordDay(ans,Q.kind==='masu'?Q.ok:Q.units);const st=streak();S.best=Math.max(S.best||0,st);
  const oldC=S.coins;S.coins+=Q.earn;const nb=checkBadges();save();head();const earn=Q.earn;Q=null;
  $('#view').innerHTML=`<div class="qcard center"><h2>ここまで がんばったね！</h2><div class="row" style="justify-content:center;gap:12px"><span class="cn" style="width:44px;height:44px"></span><span class="big">+${earn}</span></div><p style="font-weight:800">おこづかい +${yen}円</p><p class="muted">つづきは また 今度 やろう</p><div class="row" style="justify-content:center"><button class="btn" data-go="home">お世話しに行く</button><button class="btn alt" data-go="study">勉強に もどる</button></div></div>`;flyCoins($('.qcard .big'),oldC,S.coins);showBadges(nb)}
 function breakCard(){if(!S.ease.brk||!studyStart)return '';const m=Math.floor((Date.now()-studyStart)/60000);if(m<S.ease.brk)return '';
@@ -1855,7 +1876,7 @@ const BADGES=[
  {id:'train',n:'電車博士',d:'電車を 4つ 集めた',f:()=>TRAINS.filter(t=>S.owned[t.id]).length>=4}];
 function checkBadges(){const nb=[];for(const b of BADGES)if(!S.badges[b.id]&&b.f()){S.badges[b.id]=today();nb.push(b)}return nb}
 function showBadges(nb){if(!nb.length)return;setTimeout(()=>{SE.play('fan');zoomCard(null,`<div class="medal big">🏅</div><h2>バッジ ゲット！</h2>${nb.map(b=>`<p>「${b.n}」<br><small class="muted">${b.d}</small></p>`).join('')}`);confetti()},1200)}
-function finish(){lastEnd=Date.now();SE.play('fan');const total=Q.kind==='masu'?Q.N:Q.items.filter(x=>!x.re).length,first=Q.kind==='masu'?Q.ok:Q.items.length-total;
+function finish(){TTS.stop();lastEnd=Date.now();SE.play('fan');const total=Q.kind==='masu'?Q.N:Q.items.filter(x=>!x.re).length,first=Q.kind==='masu'?Q.ok:Q.items.length-total;
  const pf=Q.kind==='masu'?Q.ok===Q.N:Q.items.length===total;
  let bonus=0;if((Q.kind==='kanji'||Q.kind==='sansu'||Q.kind==='tangen')&&pf){bonus=3;Q.earn+=3}
  let tgBack='';if(Q.kind==='tangen'){const r=S.tg[Q.topic]||{n:0,f:0,c:0};r.n+=total;r.f+=Q.units;r.c++;r.last=today();r.h=(r.h||[]).concat([[total,Q.units]]).slice(-3);S.tg[Q.topic]=r;tgBack=backCard(Q.topic,total?Q.units/total:1)}
@@ -1875,6 +1896,8 @@ function finish(){lastEnd=Date.now();SE.play('fan');const total=Q.kind==='masu'?
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(!t.disabled&&d.c===undefined&&d.tc===undefined&&!d.buy&&!['hcheck','fcheck','tcheck','mcheck','feed','se'].includes(d.a))SE.play(d.k!==undefined?'key':'tap');
  if(d.a==='se'){SE.set(!SE.on());seBtn();if(SE.on())SE.play('ok');return}
+ if(d.a==='tts'){TTS.say(ttsText());return}
+ if(d.a==='ttsauto'){const v=!TTS.auto();TTS.setAuto(v);t.classList.toggle('on',v);t.setAttribute('aria-pressed',v);t.textContent='自動で 読む：'+(v?'ON':'OFF');if(v)TTS.say(ttsText());else TTS.stop();return}
  if(d.v)return go(d.v);if(d.go)return go(d.go);
  if(d.s)return startQ(d.s,d.l,d.ok);
  if(d.tc!==undefined)return answerT(+d.tc);
@@ -1900,7 +1923,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.newsp){const x=SP.find(y=>y.id===d.newsp);if(!x||!ownSp(x)||!(S.farewell||S.feeds===0))return;S.cre=x.cre;S.sp=x.id;S.feeds=0;S.fed='';S.farewell=0;S.lastFeed=today();save();toast(`${x.n}の 卵だ！`);return render()}
  if(d.gov){shopTab=d.st||shopTab;return go(d.gov)}
  if(a==='claim'){const set=d.set;if(!set||S.hw.got[set]||!hwAll(set))return;S.hw.got[set]=1;S.food+=1;save();toast('ごほうび！ お世話1回分 もらったよ');return render()}
- if(a==='quit'){if(Q&&Q.earn>0&&!(Q.kind==='masu'&&!Q.done))return partialEnd();return go('study')}
+ if(a==='quit'){TTS.stop();if(Q&&Q.earn>0&&!(Q.kind==='masu'&&!Q.done))return partialEnd();return go('study')}
  if(a==='next')return next();
  if(a==='mcheck')return mcheck();
  if(a==='hcheck')return hcheck();
