@@ -285,6 +285,18 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
 table.p100{border-collapse:collapse;margin:4mm auto}table.p100 td,table.p100 th{border:1px solid #000;width:15mm;height:15mm;text-align:center;font-size:14pt}
 table.p100 th{background:#eee}table.p100 th.op{background:#ccc}
 .pans{columns:2;font-size:12pt;line-height:1.9}.pans div{break-inside:avoid}
+/* ===== 算数の単元 ===== */
+.tq .tsent{font-family:var(--pop);font-size:clamp(19px,4.2vw,25px);font-weight:800;line-height:2;margin:12px 0 10px}
+.tq .tans{margin-top:6px}
+.tbx{display:inline-grid;place-items:center;min-width:2.4em;min-height:1.7em;padding:0 .3em;margin:0 .15em;border:3px solid var(--line);border-radius:10px;background:var(--soft);font-weight:900;vertical-align:middle;line-height:1.2}
+.tbx.on{border-color:var(--coin);background:#fff3c4}.tbx.ok{border-color:var(--ok);color:var(--ok)}.tbx.ng{border-color:var(--ng);color:var(--ng)}
+.tq .fig svg{width:100%;max-width:400px!important;height:auto}
+.tq .lb{font:800 13px "M PLUS Rounded 1c","Zen Maru Gothic",sans-serif;fill:#26315c;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.fr>i{font-style:normal;padding:0 .2em}.fr>i:first-child{border-bottom:.09em solid currentColor}
+table.qt{border-collapse:collapse;margin:6px 0;font-size:.8em}table.qt th,table.qt td{border:2px solid var(--line);padding:2px 10px;text-align:center}
+.tgsum{display:block;font-size:12px;font-weight:700;color:var(--sub)}
+.back{background:#fff4f7;border:3px solid #ffd3df;border-radius:20px;padding:12px 14px;margin:14px auto;max-width:520px;text-align:left}
+.back .btn{width:100%;margin-top:8px;text-align:left}
 </style>
 </head>
 <body>
@@ -306,6 +318,503 @@ table.p100 th{background:#eee}table.p100 th.op{background:#ccc}
 <div class="toast" id="toast" role="status"></div>
 <div id="print"></div>
 
+<script>
+/* ===== 算数の単元（算数 単元マップから） ===== */
+const TANGEN=(function(){
+/* 共通ライブラリ：乱数・分数・図・ふりがな（全単元で共有） */
+var rnd=Math.random,SP={};
+function ri(a,b){return a+Math.floor(rnd()*(b-a+1))}
+function pick(a){return a[Math.floor(rnd()*a.length)]}
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function fm(x){return String(Math.round(x*10000)/10000)}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t}return a}
+function lcm(a,b){return a/gcd(a,b)*b}
+function FQ(n,d){return '<span class="fr"><i>'+n+'</i><i>'+d+'</i></span>'}
+function FR(n,d){var g=gcd(n,d);n/=g;d/=g;return d===1?String(n):FQ(n,d)}
+function MX(n,d){var g=gcd(n,d);n/=g;d/=g;if(d===1)return String(n);var w=Math.floor(n/d),r=n%d;return (w?w:'')+FQ(r,d)}
+function FX(n,d){var g=gcd(n,d);n/=g;d/=g;if(d===1)return String(n);return n>d?FQ(n,d)+'（'+MX(n,d)+'）':FQ(n,d)}
+function jp(n){if(n===0)return '0';var u=[[1e12,'兆'],[1e8,'億'],[1e4,'万']],s='';for(var i=0;i<u.length;i++){var q=Math.floor(n/u[i][0]);if(q){s+=q+u[i][1];n-=q*u[i][0]}}return s+(n?n:'')}
+/* 問題の型 */
+function C(q,a,u){return{t:'c',q:q,a:String(a),u:u||''}}
+function F(q,a,fig){return{t:'f',q:q,a:(Array.isArray(a)?a:[a]).map(String),fig:fig}}
+function W(q,s,a,u,fig){return{t:'w',q:q,s:s,a:String(a),u:u||'',fig:fig}}
+function X(q,o,a,fig){return{t:'x',q:q,o:o,a:a,fig:fig}}
+function G(fig,q,a,u){return{t:'g',q:q,a:String(a),u:u||'',fig:fig}}
+/* 図 */
+function SV(w,h,b){return '<svg class="fg" viewBox="0 0 '+w+' '+h+'" style="max-width:'+(w*0.27).toFixed(1)+'mm">'+b+'</svg>'}
+function TX(x,y,s,an,sz){return '<text class="lb" x="'+(+x).toFixed(1)+'" y="'+(+y).toFixed(1)+'" text-anchor="'+(an||'middle')+'"'+(sz?' style="font-size:'+sz+'px"':'')+'>'+s+'</text>'}
+function LN(x1,y1,x2,y2,o){o=o||{};return '<line x1="'+(+x1).toFixed(1)+'" y1="'+(+y1).toFixed(1)+'" x2="'+(+x2).toFixed(1)+'" y2="'+(+y2).toFixed(1)+'" stroke="'+(o.c||'#1a1a1a')+'" stroke-width="'+(o.w||1.4)+'"'+(o.d?' stroke-dasharray="4 3"':'')+'/>'}
+function PG(pts,fill,o){o=o||{};return '<path d="M'+pts.map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1)}).join('L')+'Z" fill="'+(fill||'#fff')+'" stroke="'+(o.c||'#1a1a1a')+'" stroke-width="'+(o.w||1.8)+'" stroke-linejoin="round"/>'}
+function dots(n,cols){cols=cols||5;var rows=Math.ceil(n/cols),s='';for(var i=0;i<n;i++)s+='<circle cx="'+(18+(i%cols)*26)+'" cy="'+(18+Math.floor(i/cols)*26)+'" r="10" fill="#f39c4a" stroke="#1a1a1a" stroke-width="1.2"/>';return SV(cols*26+10,rows*26+10,s)}
+function dotsAB(a,b){var g=function(n,x0,l){var s='<rect x="'+x0+'" y="4" width="150" height="92" rx="10" fill="none" stroke="#999"/>'+TX(x0+14,22,l,'middle',15);for(var i=0;i<n;i++)s+='<circle cx="'+(x0+40+(i%4)*28)+'" cy="'+(24+Math.floor(i/4)*26)+'" r="10" fill="#f39c4a" stroke="#1a1a1a" stroke-width="1.2"/>';return s};return SV(320,100,g(a,4,'あ')+g(b,166,'い'))}
+function clock(h,m){var s='<circle cx="60" cy="60" r="55" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>',P=Math.PI/180;
+ for(var i=0;i<60;i++){var a=i*6*P,r1=i%5?47:43;s+=LN(60+51*Math.sin(a),60-51*Math.cos(a),60+r1*Math.sin(a),60-r1*Math.cos(a),{w:i%5?0.8:2})}
+ for(var k=1;k<=12;k++){var b=k*30*P;s+='<text x="'+(60+35*Math.sin(b)).toFixed(1)+'" y="'+(60-35*Math.cos(b)+5).toFixed(1)+'" text-anchor="middle" style="font:700 14px sans-serif">'+k+'</text>'}
+ var ha=((h%12)+m/60)*30*P,ma=m*6*P;
+ s+='<line x1="60" y1="60" x2="'+(60+25*Math.sin(ha)).toFixed(1)+'" y2="'+(60-25*Math.cos(ha)).toFixed(1)+'" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/><line x1="60" y1="60" x2="'+(60+42*Math.sin(ma)).toFixed(1)+'" y2="'+(60-42*Math.cos(ma)).toFixed(1)+'" stroke="#d0021b" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="60" r="4"/>';
+ return SV(120,120,s)}
+function ruler(mm){var s='<rect x="10" y="6" width="'+mm*3+'" height="16" rx="3" fill="#8fd0ff" stroke="#1a1a1a"/><rect x="4" y="28" width="312" height="38" fill="#fff8dc" stroke="#1a1a1a"/>';
+ for(var i=0;i<=100;i++){var x=10+i*3,l=i%10?(i%5?6:10):14;s+=LN(x,28,x,28+l,{w:i%10?0.8:1.4})}
+ for(var c=0;c<=10;c++)s+='<text x="'+(10+c*30)+'" y="60" text-anchor="middle" style="font:600 11px sans-serif">'+c+'</text>';
+ s+=LN(10,6,10,28,{d:1})+LN(10+mm*3,6,10+mm*3,28,{d:1});return SV(320,70,s)}
+function pgraph(cats,vals){var w=cats.length*44+20,mx=Math.max.apply(null,vals),h=mx*24+44,s=LN(10,h-30,w-10,h-30);
+ cats.forEach(function(c,i){for(var k=0;k<vals[i];k++)s+='<circle cx="'+(32+i*44)+'" cy="'+(h-44-k*24)+'" r="10" fill="none" stroke="#1a1a1a" stroke-width="1.6"/>';s+=TX(32+i*44,h-12,c,'middle',12)});return SV(w,h,s)}
+function barGraph(cats,vals,step,unit){var mx=Math.ceil((Math.max.apply(null,vals)+step)/step)*step,n=mx/step,H=170,w=60+cats.length*54,s='',y0=190;
+ for(var i=0;i<=n;i++){var y=y0-i*H/n;s+=LN(46,y,w-6,y,{c:'#bbb',w:i%5?0.6:1.1});if(n<=12||i%5===0)s+=TX(40,y+4,i*step,'end',11)}
+ cats.forEach(function(c,i){var x=60+i*54,hh=vals[i]/mx*H;s+='<rect x="'+x+'" y="'+(y0-hh).toFixed(1)+'" width="28" height="'+hh.toFixed(1)+'" fill="#7fb8e6" stroke="#1a1a1a"/>'+TX(x+14,y0+16,c,'middle',12)});
+ s+=LN(46,y0,w-6,y0,{w:1.6})+LN(46,y0,46,y0-H,{w:1.6})+TX(46,12,'('+unit+')','middle',11);return SV(w,212,s)}
+function lineGraph(labs,vals,lo,hi,step,unit){var n=(hi-lo)/step,H=160,y0=180,w=60+labs.length*42,s='';
+ for(var i=0;i<=n;i++){var y=y0-i*H/n;s+=LN(48,y,w-8,y,{c:'#bbb',w:0.7})+TX(42,y+4,lo+i*step,'end',11)}
+ var pts=vals.map(function(v,i){return[66+i*42,y0-(v-lo)/(hi-lo)*H]});
+ s+='<polyline points="'+pts.map(function(p){return p[0]+','+p[1].toFixed(1)}).join(' ')+'" fill="none" stroke="#d0021b" stroke-width="2.4"/>';
+ pts.forEach(function(p,i){s+='<circle cx="'+p[0]+'" cy="'+p[1].toFixed(1)+'" r="3.5" fill="#d0021b"/>'+TX(p[0],y0+16,labs[i],'middle',11)});
+ s+=LN(48,y0,w-8,y0,{w:1.6})+LN(48,y0,48,y0-H,{w:1.6})+TX(48,12,'('+unit+')','middle',11);return SV(w,200,s)}
+function bandGraph(items){var s='',x=10,W=320;items.forEach(function(it,i){var w=it[1]/100*W;s+='<rect x="'+x.toFixed(1)+'" y="10" width="'+w.toFixed(1)+'" height="34" fill="'+['#cfe3f5','#fde3c2','#dcefe3','#f1e0f5','#fff0b3'][i%5]+'" stroke="#1a1a1a"/>';if(w>34)s+=TX(x+w/2,32,it[0],'middle',12);x+=w});
+ for(var p=0;p<=100;p+=10){var xx=10+p/100*W;s+=LN(xx,46,xx,p%50?51:55)+(p%50===0?TX(xx,68,p,'middle',11):'')}return SV(340,74,s)}
+function cells(groups,cs){cs=cs||22;var mxx=0,mxy=0;groups.forEach(function(g){g.c.forEach(function(c){mxx=Math.max(mxx,g.x+c[0]+1);mxy=Math.max(mxy,c[1]+1)})});
+ var w=mxx*cs+20,h=mxy*cs+34,s='';for(var i=0;i<=mxx;i++)s+=LN(10+i*cs,10,10+i*cs,10+mxy*cs,{c:'#ccc',w:0.6});for(var j=0;j<=mxy;j++)s+=LN(10,10+j*cs,10+mxx*cs,10+j*cs,{c:'#ccc',w:0.6});
+ groups.forEach(function(g){g.c.forEach(function(c){s+='<rect x="'+(10+(g.x+c[0])*cs)+'" y="'+(10+c[1]*cs)+'" width="'+cs+'" height="'+cs+'" fill="'+(g.f||'#ffd27f')+'" stroke="#1a1a1a"/>'});if(g.l)s+=TX(10+(g.x+0.5)*cs,h-6,g.l,'start',14)});return SV(w,h,s)}
+var SH={rect:[[20,20],[140,20],[140,90],[20,90]],square:[[45,15],[125,15],[125,95],[45,95]],rtri:[[30,95],[140,95],[30,20]],tri:[[20,95],[140,95],[100,18]],isos:[[30,95],[130,95],[80,12]],equi:[[30,98],[130,98],[80,11.4]],
+ trap:[[15,95],[145,95],[110,22],[45,22]],para:[[12,95],[112,95],[148,22],[48,22]],rhom:[[80,6],[136,55],[80,104],[24,55]],quad:[[20,90],[130,100],[145,25],[50,15]]};
+function ra(p,q,r){/* 角qに直角マーク */var ux=(p[0]-q[0]),uy=(p[1]-q[1]),vx=(r[0]-q[0]),vy=(r[1]-q[1]),lu=Math.hypot(ux,uy),lv=Math.hypot(vx,vy);ux=ux/lu*9;uy=uy/lu*9;vx=vx/lv*9;vy=vy/lv*9;
+ return '<path d="M'+(q[0]+ux).toFixed(1)+' '+(q[1]+uy).toFixed(1)+'L'+(q[0]+ux+vx).toFixed(1)+' '+(q[1]+uy+vy).toFixed(1)+'L'+(q[0]+vx).toFixed(1)+' '+(q[1]+vy).toFixed(1)+'" fill="none" stroke="#1a1a1a" stroke-width="1"/>'}
+function shapeFig(k){var p=SH[k],s=PG(p,'#eaf4fc');if(k==='rect'||k==='square')for(var i=0;i<4;i++)s+=ra(p[(i+3)%4],p[i],p[(i+1)%4]);if(k==='rtri')s+=ra(p[2],p[0],p[1]);return SV(160,110,s)}
+function angleLine(a){var P=Math.PI/180,vx=150,vy=96,ex=vx+95*Math.cos(a*P),ey=vy-95*Math.sin(a*P),s=LN(30,vy,270,vy,{w:2})+LN(vx,vy,ex,ey,{w:2});
+ var arc=function(r,a0,a1){return '<path d="M'+(vx+r*Math.cos(a0*P)).toFixed(1)+' '+(vy-r*Math.sin(a0*P)).toFixed(1)+'A'+r+' '+r+' 0 0 0 '+(vx+r*Math.cos(a1*P)).toFixed(1)+' '+(vy-r*Math.sin(a1*P)).toFixed(1)+'" fill="none" stroke="#1d6fb8" stroke-width="1.6"/>'};
+ s+=arc(26,0,a)+arc(36,a,180)+TX(vx+46*Math.cos(a/2*P),vy-46*Math.sin(a/2*P)+5,a+'°')+TX(vx+52*Math.cos((a+180)/2*P),vy-52*Math.sin((a+180)/2*P)+5,'あ');return SV(300,110,s)}
+function triAng(a,b,lab){/* 左の角a・右の角b */var P=Math.PI/180,L=200,ta=Math.tan(a*P),tb=Math.tan(b*P),x=L*tb/(ta+tb),y=x*ta,k=Math.min(1,95/y);
+ var A=[20,112],B=[20+L*k,112],Cc=[20+x*k,112-y*k],s=PG([A,B,Cc],'#fff3e4');s+=TX(A[0]+30,A[1]-6,lab[0],'start')+TX(B[0]-30,B[1]-6,lab[1],'end')+TX(Cc[0],Cc[1]+24,lab[2]);return SV(240,120,s)}
+function box3d(l,w,h,u,c){c=c||['#fde3c2','#fff1de','#f3cf9f'];var sc=Math.min(120/(l+w*.55),100/(h+w*.4)),L=l*sc,H=h*sc,dx=w*sc*.55,dy=-w*sc*.4,x0=128-(L+dx)/2,yb=74+(H-dy)/2,yt=yb-H;
+ var s=PG([[x0,yb],[x0+L,yb],[x0+L,yt],[x0,yt]],c[0])+PG([[x0,yt],[x0+L,yt],[x0+L+dx,yt+dy],[x0+dx,yt+dy]],c[1])+PG([[x0+L,yb],[x0+L+dx,yb+dy],[x0+L+dx,yt+dy],[x0+L,yt]],c[2])+LN(x0,yb,x0+dx,yb+dy,{d:1})+LN(x0+dx,yb+dy,x0+L+dx,yb+dy,{d:1})+LN(x0+dx,yb+dy,x0+dx,yt+dy,{d:1});
+ if(u)s+=TX(x0+L/2,yb+17,l+u)+TX(x0-6,(yt+yb)/2+4,h+u,'end')+TX(x0+L+dx/2+6,yb+dy/2+12,w+u,'start');return SV(250,150,s)}
+function cylFig(r,h,u,rad){var sc=Math.min(100/(2*r),85/(h+r*.6)),rx=r*sc,ry=rx*.3,H=h*sc,cx=100,yt=76-H/2,yb=yt+H,hx=cx+rx+10;
+ return SV(230,150,'<path d="M'+(cx-rx)+' '+yt+'V'+yb+'A'+rx+' '+ry+' 0 0 0 '+(cx+rx)+' '+yb+'V'+yt+'Z" fill="#cfe3f5" stroke="#1a1a1a" stroke-width="1.6"/><path d="M'+(cx+rx)+' '+yb+'A'+rx+' '+ry+' 0 0 0 '+(cx-rx)+' '+yb+'" fill="none" stroke="#1a1a1a" stroke-dasharray="4 3"/><ellipse cx="'+cx+'" cy="'+yt+'" rx="'+rx+'" ry="'+ry+'" fill="#eaf4fc" stroke="#1a1a1a" stroke-width="1.6"/><circle cx="'+cx+'" cy="'+yt+'" r="2"/>'
+  +(rad?LN(cx,yt,cx+rx,yt)+TX(cx+rx/2,yt-ry-5,r+u):LN(cx-rx,yt,cx+rx,yt)+TX(cx,yt-ry-5,2*r+u))+LN(hx,yt,hx,yb)+TX(hx+6,(yt+yb)/2+4,h+u,'start'))}
+function circFig(v,u,mode){var s='<circle cx="80" cy="70" r="55" fill="#eaf4fc" stroke="#1a1a1a" stroke-width="1.8"/><circle cx="80" cy="70" r="2.5"/>';
+ s+=mode==='d'?LN(25,70,135,70)+TX(80,63,v+u):mode==='half'?'':LN(80,70,135,70)+TX(108,63,v+u);return SV(160,140,s)}
+function halfFig(r,u){return SV(160,100,'<path d="M25 85A55 55 0 0 1 135 85Z" fill="#eaf4fc" stroke="#1a1a1a" stroke-width="1.8"/><circle cx="80" cy="85" r="2.5"/>'+LN(80,85,135,85)+TX(108,78,r+u))}
+function fracBar(n,d,lab){var W=260,s='';for(var i=0;i<d;i++)s+='<rect x="'+(10+i*W/d).toFixed(1)+'" y="20" width="'+(W/d).toFixed(1)+'" height="30" fill="'+(i<n?'#ffd27f':'#fff')+'" stroke="#1a1a1a"/>';if(lab)s+=TX(10,14,'0','middle',11)+TX(270,14,lab,'middle',11);return SV(280,56,s)}
+function numLine(lo,hi,minor,major,target,fmt){var W=300,s=LN(10,40,310,40,{w:1.6}),n=Math.round((hi-lo)/minor);
+ for(var i=0;i<=n;i++){var v=lo+i*minor,x=10+i*W/n,M=Math.abs(v/major-Math.round(v/major))<1e-6;s+=LN(x,M?30:34,x,M?50:46,{w:M?1.6:1});if(M)s+=TX(x,66,fmt?fmt(v):fm(v),'middle',11)}
+ var tx=10+(target-lo)/(hi-lo)*W;s+='<path d="M'+tx.toFixed(1)+' 26l-6 -12h12z" fill="#d0021b"/>'+TX(tx,10,'ア','middle',12);return SV(320,72,s)}
+function soroban(n,cols){cols=cols||4;var w=cols*40+20,s='<rect x="4" y="4" width="'+(w-8)+'" height="132" rx="6" fill="#f6e7c8" stroke="#7a5230" stroke-width="3"/>'+LN(4,44,w-4,44,{w:3,c:'#7a5230'}),ds=String(n).padStart(cols,'0').split('').map(Number);
+ ds.forEach(function(d,i){var x=30+i*40;s+=LN(x,8,x,132,{c:'#7a5230',w:2});var hy=d>=5?33:16;s+='<ellipse cx="'+x+'" cy="'+hy+'" rx="15" ry="8" fill="#5a3a1e"/>';var e=d%5;for(var k=0;k<4;k++){var y=k<e?56+k*16:72+k*16;s+='<ellipse cx="'+x+'" cy="'+y+'" rx="15" ry="7.5" fill="#5a3a1e"/>'}if(i===cols-1)s+='<circle cx="'+x+'" cy="44" r="2.5" fill="#fff"/>'});return SV(w,140,s)}
+function polyFig(V,labs,dash,fill){var s=PG(V,fill||'#eaf4fc');(dash||[]).forEach(function(d){s+=LN(d[0],d[1],d[2],d[3],{d:1})});(labs||[]).forEach(function(l){s+=TX(l[0],l[1],l[2],l[3]||'middle')});return SV(230,150,s)}
+function areaShape(k,d,u){var cx=115,W=170,H=100,V,lb=[],ds=[],sc,x0,yb,yt;
+ if(k==='rect'){sc=Math.min(W/d.a,H/d.b);var A=d.a*sc,B=d.b*sc;x0=cx-A/2;yb=72+B/2;yt=yb-B;V=[[x0,yb],[x0+A,yb],[x0+A,yt],[x0,yt]];lb=[[cx,yb+17,d.a+u],[x0+A+6,(yt+yb)/2+4,d.b+u,'start']]}
+ else if(k==='tri'){sc=Math.min(W/d.b,H/d.h);var B2=d.b*sc,H2=d.h*sc,ax;x0=cx-B2/2;yb=72+H2/2;yt=yb-H2;ax=x0+B2*(d.p||.35);V=[[x0,yb],[x0+B2,yb],[ax,yt]];lb=[[cx,yb+17,d.b+u],[ax+5,(yt+yb)/2+10,d.h+u,'start']];ds=[[ax,yt,ax,yb]]}
+ else if(k==='para'){sc=Math.min(W/(d.b*1.3),H/d.h);var B3=d.b*sc,O=B3*.3,H3=d.h*sc;x0=cx-(B3+O)/2;yb=72+H3/2;yt=yb-H3;V=[[x0,yb],[x0+B3,yb],[x0+B3+O,yt],[x0+O,yt]];lb=[[x0+B3/2,yb+17,d.b+u],[x0+O+5,(yt+yb)/2+4,d.h+u,'start']];ds=[[x0+O,yt,x0+O,yb]]}
+ else if(k==='trap'){sc=Math.min(W/d.b,H/d.h);var B4=d.b*sc,A4=d.a*sc,H4=d.h*sc,off=(B4-A4)*.4;x0=cx-B4/2;yb=72+H4/2;yt=yb-H4;V=[[x0,yb],[x0+B4,yb],[x0+off+A4,yt],[x0+off,yt]];var hx=x0+off+A4/2;lb=[[hx,yt-7,d.a+u],[cx,yb+17,d.b+u],[hx+5,(yt+yb)/2+4,d.h+u,'start']];ds=[[hx,yt,hx,yb]]}
+ else{sc=Math.min(W/d.a,H/d.b);var A5=d.a*sc,B5=d.b*sc;V=[[cx,72-B5/2],[cx+A5/2,72],[cx,72+B5/2],[cx-A5/2,72]];ds=[[cx-A5/2,72,cx+A5/2,72],[cx,72-B5/2,cx,72+B5/2]];lb=[[cx+A5/4,66,d.a+u],[cx+5,72+B5/4+4,d.b+u,'start']]}
+ return polyFig(V,lb,ds)}
+function tbl(rows){return '<table class="qt">'+rows.map(function(r,i){return '<tr>'+r.map(function(c,j){return j===0?'<th>'+c+'</th>':'<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>'}
+/* ふりがな（3年以上の練習プリント用） */
+var RBW={'合同':'ごうどう','最小公倍数':'さいしょうこうばいすう','最大公約数':'さいだいこうやくすう','平行四辺形':'へいこうしへんけい','直角三角形':'ちょっかくさんかくけい','二等辺三角形':'にとうへんさんかくけい','四捨五入':'ししゃごにゅう','正三角形':'せいさんかくけい','正多角形':'せいたかくけい','公倍数':'こうばいすう','公約数':'こうやくすう','長方形':'ちょうほうけい','正方形':'せいほうけい','三角形':'さんかくけい','四角形':'しかくけい','直方体':'ちょくほうたい','立方体':'りっぽうたい','三角柱':'さんかくちゅう','四角柱':'しかくちゅう','円周率':'えんしゅうりつ','百分率':'ひゃくぶんりつ','反比例':'はんぴれい','線対称':'せんたいしょう','点対称':'てんたいしょう','拡大図':'かくだいず','展開図':'てんかいず','対角線':'たいかくせん','底面積':'ていめんせき','計算':'けいさん','整数':'せいすう','小数':'しょうすう','分数':'ぶんすう','倍数':'ばいすう','約数':'やくすう','偶数':'ぐうすう','奇数':'きすう','面積':'めんせき','体積':'たいせき','台形':'だいけい','半径':'はんけい','直径':'ちょっけい','円周':'えんしゅう','中心':'ちゅうしん','底辺':'ていへん','上底':'じょうてい','下底':'かてい','頂点':'ちょうてん','直角':'ちょっかく','平行':'へいこう','垂直':'すいちょく','角柱':'かくちゅう','円柱':'えんちゅう','側面':'そくめん','底面':'ていめん','単位':'たんい','時間':'じかん','時こく':'じこく','割合':'わりあい','平均':'へいきん','合計':'ごうけい','比例':'ひれい','縮図':'しゅくず','縮尺':'しゅくしゃく','対称':'たいしょう','時速':'じそく','分速':'ふんそく','秒速':'びょうそく','場合':'ばあい','全部':'ぜんぶ','等分':'とうぶん','数字':'すうじ','部分':'ぶぶん','地図':'ちず','実際':'じっさい','人数':'にんずう','全体':'ぜんたい','代金':'だいきん','道のり':'みちのり','速さ':'はやさ','重さ':'おもさ','長さ':'ながさ','高さ':'たかさ','広さ':'ひろさ','式':'しき','図':'ず','答':'こた','書':'か','何':'なん','倍':'ばい','辺':'へん','面':'めん','角':'かく','円':'えん','位':'くらい','次':'つぎ','求':'もと','考':'かんが','使':'つか','読':'よ','横':'よこ','縦':'たて','色':'いろ','秒':'びょう','度':'ど','和':'わ','差':'さ','積':'せき','商':'しょう','億':'おく','兆':'ちょう','約':'やく','軸':'じく','比':'ひ','同':'おな','等':'ひと','残':'のこ','集':'あつ','合':'あ','分け':'わけ','人':'にん','本':'ほん','回':'かい','組':'くみ','通':'とお','並':'なら','選':'えら','正':'ただ','入':'はい','水':'みず','重':'おも','量':'りょう'};
+var RBX=new RegExp(Object.keys(RBW).sort(function(a,b){return b.length-a.length}).join('|'),'g');
+function RBon(t){return String(t).split(/(<[^>]+>)/).map(function(p,i){if(i%2)return p;return p.replace(RBX,function(w){return '<ruby>'+w+'<rt>'+RBW[w]+'</rt></ruby>'})}).join('')}
+
+/* 1年 */
+(function(){
+var TH=['りんご','みかん','あめ','クッキー','えんぴつ','シール','どんぐり','カード'];
+var AN=['ねこ','いぬ','うさぎ','くま','りす','きつね','たぬき','さる'];
+SP['1-0']={p:['かずを かぞえる ときは、1つずつ ゆびで さして かぞえよう。','かぞえた ものに しるしを つけると、まちがえないよ。'],
+ a:[function(lv){var n=ri(1,lv?8:5);return G(dots(n,5),'○は いくつ ありますか。',n,'こ')},
+    function(lv){var a=ri(1,7),b=ri(1,7);while(b===a)b=ri(1,7);var q=pick(['おおい','すくない']);return X('○が '+q+'のは どちら？',['あ','い'],(q==='おおい')===(a>b)?0:1,dotsAB(a,b))}]};
+SP['1-1']={p:['1、2、3…と じゅんばんに いえるように しよう。','かずが おおきいほど、○が たくさん あるよ。'],
+ a:[function(lv){var n=ri(lv?4:1,10);return G(dots(n,5),'○は いくつ ありますか。',n,'こ')},
+    function(lv){var s=ri(0,lv?5:3),h=ri(1,4),arr=[];for(var i=0;i<5;i++)arr.push(i===h?'□':s+i);return F('かずを じゅんに ならべましょう。<br>'+arr.join('　'),[s+h])},
+    function(lv){var a=ri(0,10),b=ri(0,10);while(b===a)b=ri(0,10);return X('おおきい かずは どちら？',[String(a),String(b)],a>b?0:1)}]};
+SP['1-2']={p:['「まえから 3ばんめ」は、まえから かぞえて 3つめ。','「まえから 3にん」は、まえから 3にん ぜんぶ だよ。'],
+ a:[function(lv){var l=shuf(AN).slice(0,5),n=ri(1,5),side=lv?pick(['まえ','うしろ']):'まえ',ans=side==='まえ'?l[n-1]:l[5-n];var o=shuf([ans].concat(shuf(l.filter(function(x){return x!==ans})).slice(0,2)));
+   return X('（まえ）'+l.join(' → ')+'（うしろ）<br>'+side+'から '+n+'ばんめは どれ？',o,o.indexOf(ans))},
+    function(lv){var l=shuf(AN).slice(0,5),n=ri(0,4);return F('（まえ）'+l.join(' → ')+'（うしろ）<br>'+l[n]+'は まえから □ばんめ。',[n+1])}]};
+SP['1-3']={p:['5は 2と 3、4と 1 のように、いくつと いくつに わけられるよ。','10は 1と 9、2と 8、3と 7、4と 6、5と 5。'],
+ a:[function(lv){var n=ri(lv?5:3,10),a=ri(1,n-1);return F(n+'は '+a+'と □',[n-a])},
+    function(lv){var n=ri(lv?5:3,10),a=ri(1,n-1);return F('□と '+a+'で '+n,[n-a])}]};
+SP['1-4']={p:['「あわせて」「ふえると」「ぜんぶで」は たしざん（＋）。','しき：3＋2＝5'],
+ a:[function(lv){var a=ri(1,lv?8:5),b=ri(1,(lv?10:7)-a);return C(a+' ＋ '+b,a+b)}],
+ b:[function(lv){var a=ri(1,6),b=ri(1,10-a),t=pick(TH);return W(t+'が '+a+'こ あります。'+b+'こ もらうと、ぜんぶで なんこに なりますか。',a+'＋'+b+'＝'+(a+b),a+b,'こ')},
+    function(lv){var a=ri(1,6),b=ri(1,10-a),x=pick(AN),y=pick(AN.filter(function(z){return z!==x}));return W(x+'が '+a+'ひき、'+y+'が '+b+'ひき います。あわせて なんびき いますか。',a+'＋'+b+'＝'+(a+b),a+b,'ひき')}]};
+SP['1-5']={p:['「のこりは」「ちがいは」は ひきざん（－）。','しき：5－2＝3'],
+ a:[function(lv){var a=ri(lv?4:2,10),b=ri(1,a-1);return C(a+' － '+b,a-b)}],
+ b:[function(lv){var a=ri(3,10),b=ri(1,a-1),t=pick(TH);return W(t+'が '+a+'こ あります。'+b+'こ たべると、のこりは なんこ ですか。',a+'－'+b+'＝'+(a-b),a-b,'こ')},
+    function(lv){var a=ri(4,10),b=ri(1,a-1);return W('あかい はなが '+a+'ほん、しろい はなが '+b+'ほん あります。ちがいは なんぼん ですか。',a+'－'+b+'＝'+(a-b),a-b,'ほん')}]};
+SP['1-6']={p:['○の かずを かぞえて、いちばん たかい ところが いちばん おおいよ。'],
+ a:[function(lv){var c=shuf(['りんご','みかん','ぶどう','いちご','もも']).slice(0,4),v=c.map(function(){return ri(1,7)});var mx=Math.max.apply(null,v);while(v.filter(function(x){return x===mx}).length>1){v=c.map(function(){return ri(1,7)});mx=Math.max.apply(null,v)}
+   return X('いちばん おおい くだものは どれ？',c,v.indexOf(mx),pgraph(c,v))},
+    function(lv){var c=shuf(['りんご','みかん','ぶどう','いちご','もも']).slice(0,4),v=c.map(function(){return ri(1,7)}),i=ri(0,3);return G(pgraph(c,v),c[i]+'は いくつ ですか。',v[i],'こ')}]};
+SP['1-7']={p:['10と 3で 13。13は 10と 3。','10の まとまりを つくると かぞえやすいよ。'],
+ a:[function(lv){var b=ri(1,9);return F('10と '+b+'で □',[10+b])},function(lv){var b=ri(1,9);return F((10+b)+'は 10と □',[b])},
+    function(lv){var b=ri(0,lv?8:5),c=ri(1,9-b);return C((10+b)+' ＋ '+c,10+b+c)},function(lv){var b=ri(1,9);return C((10+b)+' － '+b,10)}]};
+SP['1-8']={p:['みじかい はりが 「なんじ」、ながい はりが 12なら 「ちょうど」。','ながい はりが 6なら 「なんじはん」。'],
+ a:[function(lv){var h=ri(1,12),m=lv?pick([0,30]):0;return G(clock(h,m),'なんじ ですか。',h+'じ'+(m?'はん':''))},function(lv){var h=ri(1,12),m=pick([0,30]);return G(clock(h,m),'とけいを よみましょう。',h+'じ'+(m?'はん':''))}]};
+SP['1-9']={p:['ながさは、ますの いくつぶんで くらべられるよ。','はしを そろえて くらべよう。'],
+ a:[function(lv){var a=ri(3,9),b=ri(3,9);while(b===a)b=ri(3,9);var r=function(n){var o=[];for(var i=0;i<n;i++)o.push([i,0]);return o};
+   return X('ながいのは どちら？',['あ','い'],a>b?0:1,cells([{x:0,c:r(a),l:'あ',f:'#9fd3ff'},{x:a+1,c:r(b),l:'い',f:'#ffd27f'}]))},
+    function(lv){var a=ri(2,lv?10:7),o=[];for(var i=0;i<a;i++)o.push([i,0]);return G(cells([{x:0,c:o,f:'#9fd3ff'}]),'ますの いくつぶんの ながさ ですか。',a,'こぶん')}]};
+SP['1-10']={p:['ふえたら ＋、へったら －。じゅんに けいさんしよう。','しき：5＋3－2'],
+ a:[function(lv){var a=ri(2,6),b=ri(1,9-a),c=ri(1,a+b-1);return C(a+' ＋ '+b+' － '+c,a+b-c)},function(lv){var a=ri(5,10),b=ri(1,a-2),c=ri(1,10-(a-b));return C(a+' － '+b+' ＋ '+c,a-b+c)}],
+ b:[function(lv){var a=ri(3,6),b=ri(1,4),c=ri(1,a+b-1);return W('バスに '+a+'にん のって います。'+b+'にん のって、'+c+'にん おりました。いま なんにん ですか。',a+'＋'+b+'－'+c+'＝'+(a+b-c),a+b-c,'にん')}]};
+SP['1-11']={p:['9＋4は、4を 1と 3に わけて、9と 1で 10。10と 3で 13。','10の まとまりを つくるのが コツ。'],
+ a:[function(lv){var a=ri(lv?6:8,9),b=ri(11-a,9);return C(a+' ＋ '+b,a+b)}],
+ b:[function(lv){var a=ri(5,9),b=ri(11-a,9),t=pick(TH);return W(t+'が '+a+'こ あります。'+b+'こ もらいました。ぜんぶで なんこ ですか。',a+'＋'+b+'＝'+(a+b),a+b,'こ')}]};
+var KT=[['さいころ',0],['ティッシュの はこ',0],['つみき（しかく）',0],['かんづめ',1],['トイレットペーパーの しん',1],['ボール',2],['ビーだま',2],['すいか',2]];
+SP['1-12']={p:['はこの かたち・つつの かたち・ボールの かたち の 3つの なかまが あるよ。','ボールの かたちは どこからでも ころがる。'],
+ a:[function(lv){var k=pick(KT);return X(k[0]+'は どの なかま？',['はこの かたち','つつの かたち','ボールの かたち'],k[1])},
+    function(lv){var q=pick([['よく ころがるのは？',2],['たかく つみやすいのは？',0]]);return X(q[0],['はこの かたち','つつの かたち','ボールの かたち'],q[1])}]};
+SP['1-13']={p:['13－9は、10から 9を ひいて 1。1と 3で 4。','10の まとまりから ひくのが コツ。'],
+ a:[function(lv){var b=ri(lv?6:8,9),a=ri(11,b+9);return C(a+' － '+b,a-b)}],
+ b:[function(lv){var b=ri(5,9),a=ri(11,b+9),t=pick(TH);return W(t+'が '+a+'こ あります。'+b+'こ つかうと、のこりは なんこ ですか。',a+'－'+b+'＝'+(a-b),a-b,'こ')}]};
+function rect(w,h){var o=[];for(var i=0;i<w;i++)for(var j=0;j<h;j++)o.push([i,j]);return o}
+SP['1-14']={p:['ひろさは、ますの かずで くらべよう。','かさは、おなじ コップの なんばいぶんかで くらべよう。'],
+ a:[function(lv){var a=[ri(2,4),ri(1,3)],b=[ri(2,4),ri(1,3)];while(a[0]*a[1]===b[0]*b[1])b=[ri(2,4),ri(1,3)];return X('ひろいのは どちら？',['あ','い'],a[0]*a[1]>b[0]*b[1]?0:1,cells([{x:0,c:rect(a[0],a[1]),l:'あ',f:'#9fd3ff'},{x:a[0]+1,c:rect(b[0],b[1]),l:'い',f:'#ffd27f'}]))},
+    function(lv){var w=ri(2,4),h=ri(1,3);return G(cells([{x:0,c:rect(w,h),f:'#9fd3ff'}]),'ますは いくつ ありますか。',w*h,'こ')}],
+ b:[function(lv){var a=ri(4,9),b=ri(2,a-1);return W('あの すいとうは コップ '+a+'はいぶん、いの すいとうは コップ '+b+'はいぶん 入ります。どちらが なんばいぶん おおく 入りますか。',a+'－'+b+'＝'+(a-b),'あが '+(a-b),'はいぶん')}]};
+SP['1-15']={p:['10が 3こで 30。30と 5で 35。','100は 10が 10こ。'],
+ a:[function(lv){var a=ri(2,9),b=ri(0,9);return F('10が '+a+'こと 1が '+b+'こで □',[a*10+b])},function(lv){var n=ri(21,99);return F(n+'は 10が □こと 1が □こ',[Math.floor(n/10),n%10])},
+    function(lv){var a=ri(2,9)*10,b=ri(1,9);return C(a+' ＋ '+b,a+b)},function(lv){var a=ri(2,8),b=ri(1,9-a);return C(a*10+' ＋ '+b*10,(a+b)*10)}]};
+SP['1-16']={p:['ふえる・あわせる は ＋、へる・ちがい は －。','しきを かいてから けいさんしよう。'],
+ a:[function(lv){return pick([0,1])?(function(){var a=ri(5,9),b=ri(11-a,9);return C(a+' ＋ '+b,a+b)})():(function(){var b=ri(4,9),a=ri(11,b+9);return C(a+' － '+b,a-b)})()}],
+ b:[function(lv){var a=ri(11,18),b=ri(3,9),x=pick(AN);return W('こうえんに こどもが '+a+'にん います。'+b+'にん かえりました。のこりは なんにん ですか。',a+'－'+b+'＝'+(a-b),a-b,'にん')},
+    function(lv){var a=ri(6,9),b=ri(11-a,9);return W('あかい いろがみが '+a+'まい、あおい いろがみが '+b+'まい あります。あわせて なんまい ですか。',a+'＋'+b+'＝'+(a+b),a+b,'まい')}]};
+SP['1-17']={p:['ながい はりの 1めもりは 1ぷん。','みじかい はりで 「なんじ」、ながい はりで 「なんぷん」を よもう。'],
+ a:[function(lv){var h=ri(1,12),m=lv?ri(1,59):ri(1,11)*5;return G(clock(h,m),'なんじ なんぷん ですか。',h+'じ'+m+'ふん')}]};
+SP['1-18']={p:['ずに かいて かんがえよう。○を ならべると わかりやすいよ。','「じぶん」を わすれずに かぞえよう。'],
+ a:[function(lv){var a=ri(2,6),b=ri(2,6);return W('1れつに ならんで います。ゆいさんの まえに '+a+'にん、うしろに '+b+'にん います。みんなで なんにん ですか。',a+'＋1＋'+b+'＝'+(a+b+1),a+b+1,'にん')},
+    function(lv){var n=ri(8,15),k=ri(3,n-2);return W(n+'にんが 1れつに ならんで います。けんさんは まえから '+k+'ばんめ です。けんさんの うしろには なんにん いますか。',n+'－'+k+'＝'+(n-k),n-k,'にん')}]};
+var KB=[['さんかくを 1つ つくる ぼうの かず','3','ほん'],['しかくを 1つ つくる ぼうの かず','4','ほん'],['しかくを 2つ よこに ならべて つくる ぼうの かず（あいだの 1ぽんは いっしょに つかう）','7','ほん'],['さんかくを 2つ ならべて つくる ぼうの かず（あいだの 1ぽんは いっしょに つかう）','5','ほん'],['さんかくの いろいた 2まいで つくれる おおきい さんかくの いろいたの かず','2','まい'],['しかくの いろいたを たて2まい・よこ2まいに ならべた おおきい しかくの いろいたの かず','4','まい']];
+SP['1-19']={p:['かぞえぼうや いろいたを ならべて かたちを つくろう。','となりの ぼうを いっしょに つかうと、ぼうが へるよ。'],
+ a:[function(lv){var k=pick(KB);return F(k[0]+'は □'+k[2],[k[1]])}]};
+SP['1-20']={p:['おなじ かずずつ わけるときは、1つずつ じゅんばんに くばろう。'],
+ a:[function(lv){var k=ri(2,lv?5:3),e=ri(2,lv?5:3);return F((k*e)+'この ○を '+k+'にんで おなじ かずずつ わけると、ひとり □こ',[e],dots(k*e,Math.min(10,k*e)))}],
+ b:[function(lv){var k=ri(2,4),e=ri(2,5),t=pick(TH);return F(t+'が '+(k*e)+'こ あります。'+e+'こずつ ふくろに 入れると、ふくろは □ふくろ いります。',[k],dots(k*e,Math.min(10,k*e)))}]};
+})();
+/* 2年 */
+(function(){
+var TH=['あめ','クッキー','えんぴつ','シール','カード','おはじき','ビーだま'];
+var nc=function(lo,hi,carry){for(var t=0;t<50;t++){var a=ri(lo,hi),b=ri(lo,hi);if(carry===undefined||((a%10+b%10)>=10)===carry)return[a,b]}return[a,b]};
+SP['2-1']={p:['ひょうに すると かずが すぐ わかる。','グラフに すると、おおい・すくないが ひと目で わかる。'],
+ a:[function(lv){var c=shuf(['あか','あお','きいろ','みどり','しろ']).slice(0,4),v=c.map(function(){return ri(1,8)}),i=ri(0,3);return G(pgraph(c,v),c[i]+'が すきな 人は なん人 ですか。',v[i],'人')},
+    function(lv){var c=shuf(['いぬ','ねこ','うさぎ','ハムスター']),v=c.map(function(){return ri(1,8)});var mx=Math.max.apply(null,v);while(v.filter(function(x){return x===mx}).length>1){v=c.map(function(){return ri(1,8)});mx=Math.max.apply(null,v)}return X('いちばん 人気が あるのは どれ？',c,v.indexOf(mx),pgraph(c,v))}],
+ b:[function(lv){var c=shuf(['なわとび','おにごっこ','ドッジボール','かくれんぼ']),v=c.map(function(){return ri(1,8)});var i=0,j=1;while(v[i]===v[j])v[j]=ri(1,8);var big=v[i]>v[j]?i:j,sm=big===i?j:i;
+   return W('すきな あそびを しらべました。'+c[big]+'は '+c[sm]+'より なん人 おおいですか。',v[big]+'－'+v[sm]+'＝'+(v[big]-v[sm]),v[big]-v[sm],'人',pgraph(c,v))}]};
+SP['2-2']={p:['ひっ算は くらいを たてに そろえて、一のくらいから けいさんする。','くり上がりの 1を わすれずに。'],
+ a:[function(lv){var p=nc(lv?15:11,lv?79:49,lv?true:pick([true,false]));if(p[0]+p[1]>99)p[1]=99-p[0];return C(p[0]+' ＋ '+p[1],p[0]+p[1])}],
+ b:[function(lv){var a=ri(12,58),b=ri(12,99-a-1),t=pick(TH);return W(t+'が '+a+'こ あります。'+b+'こ もらうと、ぜんぶで なんこに なりますか。',a+'＋'+b+'＝'+(a+b),a+b,'こ')}]};
+SP['2-3']={p:['ひき算の ひっ算も 一のくらいから。','ひけない ときは 十のくらいから 1 くり下げる。'],
+ a:[function(lv){var a=ri(lv?30:20,99),b=ri(11,a-1);return C(a+' － '+b,a-b)}],
+ b:[function(lv){var a=ri(40,99),b=ri(12,a-5);return W('いろがみが '+a+'まい あります。'+b+'まい つかうと、のこりは なんまい ですか。',a+'－'+b+'＝'+(a-b),a-b,'まい')}]};
+SP['2-4']={p:['1cm＝10mm','ものさしの 小さい 1めもりは 1mm。'],
+ a:[function(lv){var mm=ri(lv?21:11,lv?98:60);if(mm%10===0)mm++;return F('テープの ながさは □cm□mm',[Math.floor(mm/10),mm%10],ruler(mm))},
+    function(lv){var a=ri(1,9),b=ri(1,9);return F(a+'cm'+b+'mm ＝ □mm',[a*10+b])},function(lv){var n=ri(11,99);if(n%10===0)n++;return F(n+'mm ＝ □cm□mm',[Math.floor(n/10),n%10])}],
+ b:[function(lv){var a=ri(3,8),b=ri(1,9),c=ri(1,8),d=ri(1,9-b);return W('あかい テープは '+a+'cm'+b+'mm、あおい テープは '+c+'cm'+d+'mm です。あわせると なんcmなんmm ですか。',a+'cm'+b+'mm＋'+c+'cm'+d+'mm',(a+c)+'cm'+(b+d)+'mm')}]};
+SP['2-5']={p:['1時間＝60分、1日＝24時間','午前は よるの 12時から ひるの 12時まで。'],
+ a:[function(lv){return pick([F('1時間 ＝ □分',[60]),F('1日 ＝ □時間',[24]),F('午前は □時間',[12])])},
+    function(lv){var h=ri(1,11),m=ri(0,5)*5,d=pick([10,20,30]),mm=m+d,hh=h+Math.floor(mm/60);mm%=60;return G(clock(h,m),'この 時こくの '+d+'分後は 何時何分？',hh+'時'+mm+'分')}],
+ b:[function(lv){var a=ri(7,9),b=a+ri(1,2);return W('午前'+a+'時から 午前'+b+'時まで あそびました。何時間 あそびましたか。',b+'－'+a+'＝'+(b-a),b-a,'時間')}]};
+SP['2-6']={p:['100が 3こで 300。','三百五十二 ＝ 352（百のくらい・十のくらい・一のくらい）'],
+ a:[function(lv){var a=ri(1,9),b=ri(0,9),c=ri(0,9);return F('100が '+a+'こ、10が '+b+'こ、1が '+c+'こで □',[a*100+b*10+c])},
+    function(lv){var a=ri(101,999),b=ri(101,999);while(b===a)b=ri(101,999);return F(a+' □ '+b+'（＞か＜を かこう）',[a>b?'＞':'＜'])},
+    function(lv){var a=ri(1,8),b=ri(1,9-a);return C(a*100+' ＋ '+b*100,(a+b)*100)},function(lv){var a=ri(12,99)*10;return F(a+'は 10を □こ あつめた 数',[a/10])}]};
+SP['2-7']={p:['3けたに なっても、くらいを そろえて 一のくらいから。','百のくらいに くり上がる ことも あるよ。'],
+ a:[function(lv){var a=ri(45,99),b=ri(100-a+1,99);return C(a+' ＋ '+b,a+b)},function(lv){var a=ri(101,180),b=ri(a-99,99);if(b<11)b=11;return C(a+' － '+b,a-b)}],
+ b:[function(lv){var a=ri(55,99),b=ri(30,99);return W('本を きのう '+a+'ページ、きょう '+b+'ページ よみました。あわせて なんページ よみましたか。',a+'＋'+b+'＝'+(a+b),a+b,'ページ')},
+    function(lv){var a=ri(110,160),b=ri(30,90);return W('シールが '+a+'まい あります。'+b+'まい あげると、のこりは なんまい ですか。',a+'－'+b+'＝'+(a-b),a-b,'まい')}]};
+SP['2-8']={p:['1L＝10dL、1dL＝100mL、1L＝1000mL'],
+ a:[function(lv){return pick([F('1L ＝ □dL',[10]),F('1dL ＝ □mL',[100]),F('1L ＝ □mL',[1000])])},function(lv){var a=ri(1,5),b=ri(1,9);return F(a+'L'+b+'dL ＝ □dL',[a*10+b])},function(lv){var n=ri(11,59);if(n%10===0)n++;return F(n+'dL ＝ □L□dL',[Math.floor(n/10),n%10])}],
+ b:[function(lv){var a=ri(1,3),b=ri(1,5),c=ri(1,9-b);return W('やかんに 水が '+a+'L'+b+'dL 入って います。'+c+'dL 入れると、何L何dLに なりますか。',a+'L'+b+'dL＋'+c+'dL',a+'L'+(b+c)+'dL')}]};
+var S2=[['rect','長方形'],['square','正方形'],['rtri','直角三角形'],['tri','三角形'],['quad','四角形']];
+SP['2-9']={p:['3本の 直線で かこまれた 形が 三角形、4本なら 四角形。','4つの かどが みんな 直角の 四角形が 長方形。へんの 長さも 同じなら 正方形。'],
+ a:[function(lv){var k=pick(S2),o=shuf([k[1]].concat(shuf(S2.filter(function(z){return z!==k}).map(function(z){return z[1]})).slice(0,2)));return X('この 形の 名前は？',o,o.indexOf(k[1]),shapeFig(k[0]))},
+    function(lv){return pick([F('三角形の へんは □本、ちょう点は □こ',[3,3]),F('四角形の へんは □本、ちょう点は □こ',[4,4]),F('長方形の かどは みんな □',['直角'])])}]};
+var MB=function(lo,hi){return function(lv){var a=ri(lo,hi),b=ri(1,9);return C(a+' × '+b,a*b)}};
+SP['2-10']={p:['1つ分の 数 × いくつ分 ＝ ぜんぶの 数','2・3・4・5のだんを おぼえよう。'],a:[MB(2,5)],
+ b:[function(lv){var a=ri(2,5),b=ri(2,9);return W('1ふくろに '+a+'こずつ 入った あめが '+b+'ふくろ あります。あめは ぜんぶで なんこ ですか。',a+'×'+b+'＝'+(a*b),a*b,'こ')}]};
+SP['2-11']={p:['6・7・8・9・1のだん。','かける数が 1ふえると、こたえは かけられる数だけ ふえる。'],a:[MB(6,9),MB(1,9)],
+ b:[function(lv){var a=ri(6,9),b=ri(2,9);return W('長いすが '+b+'きゃく あります。1きゃくに '+a+'人ずつ すわると、ぜんぶで なん人 すわれますか。',a+'×'+b+'＝'+(a*b),a*b,'人')}]};
+SP['2-12']={p:['かける数と かけられる数を 入れかえても こたえは 同じ。（3×4＝4×3）','かける数が 1ふえると、こたえは かけられる数だけ ふえる。'],
+ a:[function(lv){var a=ri(2,9),b=ri(2,9);return F(a+'×'+b+' ＝ '+b+'×□',[a])},function(lv){var a=ri(2,9),b=ri(3,9);return F(a+'×'+b+'は '+a+'×'+(b-1)+'より □ 大きい',[a])},function(lv){var a=ri(2,9),b=pick([10,11,12]);return C(a+' × '+b,a*b)}]};
+SP['2-13']={p:['1m＝100cm','1m20cm＝120cm'],
+ a:[function(lv){var a=ri(1,4),b=ri(1,99);return F(a+'m'+b+'cm ＝ □cm',[a*100+b])},function(lv){var n=ri(101,499);if(n%100===0)n++;return F(n+'cm ＝ □m□cm',[Math.floor(n/100),n%100])},function(lv){var a=ri(1,3),b=ri(10,40),c=ri(10,50);return F(a+'m'+b+'cm ＋ '+c+'cm ＝ □m□cm',[a,b+c])}],
+ b:[function(lv){var a=ri(1,2),b=ri(10,60),c=ri(20,90);return W('つくえの よこの 長さは '+a+'m'+b+'cm、本だなは それより '+c+'cm 長いです。本だなの 長さは 何m何cm ですか。',a+'m'+b+'cm＋'+c+'cm',(a+Math.floor((b+c)/100))+'m'+((b+c)%100)+'cm')}]};
+SP['2-14']={p:['1000が 3こで 3000。','10000は 1000を 10こ あつめた 数。'],
+ a:[function(lv){var a=ri(1,9),b=ri(0,9),c=ri(0,9),d=ri(0,9);return F('1000が '+a+'こ、100が '+b+'こ、10が '+c+'こ、1が '+d+'こで □',[a*1000+b*100+c*10+d])},function(lv){var a=ri(2,9)*1000;return F(a+'は 1000を □こ あつめた 数',[a/1000])},
+    function(lv){var a=ri(1000,9999),b=ri(1000,9999);while(b===a)b++;return F(a+' □ '+b+'（＞か＜）',[a>b?'＞':'＜'])},function(lv){var a=ri(1,6),b=ri(1,9-a);return C(a*1000+' ＋ '+b*1000,(a+b)*1000)}]};
+SP['2-15']={p:['テープの 図に かくと、たし算か ひき算か わかる。','わからない 数を □に して 考えよう。'],
+ a:[function(lv){var a=ri(5,30),b=ri(5,30);return W('あめが 何こか ありました。'+b+'こ もらったので、'+(a+b)+'こに なりました。はじめに 何こ ありましたか。',(a+b)+'－'+b+'＝'+a,a,'こ')},
+    function(lv){var a=ri(20,50),b=ri(5,a-5);return W('子どもが '+a+'人 いました。何人か かえったので、'+(a-b)+'人に なりました。何人 かえりましたか。',a+'－'+(a-b)+'＝'+b,b,'人')},
+    function(lv){var a=ri(10,40),b=ri(5,30);return W('カードを '+b+'まい つかったら、のこりが '+a+'まいに なりました。はじめに 何まい ありましたか。',a+'＋'+b+'＝'+(a+b),a+b,'まい')}]};
+SP['2-16']={p:['はこの 形には、面が 6つ、へんが 12本、ちょう点が 8こ。','むかいあう 面は 同じ 形。'],
+ a:[function(lv){return pick([F('はこの 形の 面は □つ',[6]),F('はこの 形の へんは □本',[12]),F('はこの 形の ちょう点は □こ',[8])])},
+    function(lv){var l=ri(5,9),w=ri(2,4),h=ri(2,4);while(h===w)h=ri(2,4);return G(box3d(l,w,h,'cm'),'たて'+w+'cm、よこ'+l+'cmの 面は いくつ ありますか。',2,'つ')}]};
+SP['2-17']={p:['同じ 大きさに 2つに 分けた 1つ分が 2分の1。','4つに 分けた 1つ分は 4分の1。'],
+ a:[function(lv){var d=pick([2,3,4,8]);return G(fracBar(1,d),'色を ぬった ところは、もとの 大きさの 何分の一？',FQ(1,d))},function(lv){var d=pick([2,4]),k=ri(1,4);return F((d*k)+'この '+FQ(1,d)+'は □こ',[k],dots(d*k,Math.min(8,d*k)))}]};
+})();
+/* 3年 */
+(function(){
+var NM=['ゆいさん','けんさん','あおいさん','そうたさん','はなさん'];
+SP['3-1']={p:['0に どんな数を かけても 0。どんな数に 0を かけても 0。','a×10は、aの 右に 0を 1つ つける。'],
+ a:[function(lv){var a=ri(2,9);return pick([C(a+' × 10',a*10),C('10 × '+a,a*10),C('0 × '+a,0),C(a+' × 0',0)])},function(lv){var a=ri(3,9),b=ri(3,9);return F(a+'×'+b+' ＝ '+a+'×'+(b-1)+' ＋ □',[a])},function(lv){var a=ri(2,9),b=ri(2,9),c=ri(1,b-1);return F(a+'×'+b+' ＝ '+a+'×'+c+' ＋ '+a+'×□',[b-c])}]};
+SP['3-2']={p:['わり算は、同じ数ずつ 分ける 計算。','12÷3の 答えは、3のだんの 九九で 見つける（3×4＝12）。'],
+ a:[function(lv){var b=ri(2,9),q=ri(lv?2:1,9);return C((b*q)+' ÷ '+b,q)}],
+ b:[function(lv){var b=ri(3,8),q=ri(2,9);return W((b*q)+'まいの 色紙を '+b+'人で 同じ数ずつ 分けると、1人 何まいに なりますか。',(b*q)+'÷'+b+'＝'+q,q,'まい')},function(lv){var b=ri(3,8),q=ri(2,9);return W((b*q)+'cmの リボンを '+b+'cmずつ 切ると、何本 できますか。',(b*q)+'÷'+b+'＝'+q,q,'本')}]};
+SP['3-3']={p:['1分＝60秒','時こくから 時間を たすときは、60分で 1時間に くり上がる。'],
+ a:[function(lv){return pick([F('1分 ＝ □秒',[60]),F('1時間 ＝ □分',[60])])},function(lv){var s=ri(61,119);return F(s+'秒 ＝ □分□秒',[1,s-60])},
+    function(lv){var h=ri(8,10),m=ri(2,10)*5,d=ri(3,9)*5,t=m+d;return F('午前'+h+'時'+m+'分の '+d+'分後は、午前□時□分',[h+Math.floor(t/60),t%60])}],
+ b:[function(lv){var h=ri(8,10),m=pick([5,10,15]),e=m+ri(2,4)*10;return W('午前'+h+'時'+m+'分に 家を 出て、午前'+h+'時'+e+'分に 公園に つきました。かかった 時間は 何分 ですか。',e+'－'+m+'＝'+(e-m),e-m,'分')}]};
+SP['3-4']={p:['けたが ふえても、くらいを そろえて 一のくらいから 計算する。'],
+ a:[function(lv){var a=ri(lv?250:150,799),b=ri(120,999-a);return C(a+' ＋ '+b,a+b)},function(lv){var a=ri(lv?1000:300,lv?5000:999),b=ri(101,a-50);return C(a+' － '+b,a-b)}],
+ b:[function(lv){var a=ri(300,800),b=ri(150,600);return W(a+'円の 本と '+b+'円の ノートを 買いました。代金は いくら ですか。',a+'＋'+b+'＝'+(a+b),a+b,'円')},function(lv){var a=ri(1000,3000),b=ri(150,900);return W(a+'円 もって います。'+b+'円の ものを 買うと、のこりは 何円 ですか。',a+'－'+b+'＝'+(a-b),a-b,'円')}]};
+SP['3-5']={p:['ぼうグラフは、1目もりが いくつかを さいしょに 見る。','ぼうが 長いほど 数が 多い。'],
+ a:[function(lv){var st=pick([1,2,5]),c=shuf(['月','火','水','木','金']).slice(0,4),v=c.map(function(){return ri(1,9)*st}),i=ri(0,3);return G(barGraph(c,v,st,'人'),c[i]+'曜日は 何人 ですか。',v[i],'人')},
+    function(lv){var st=pick([2,5,10]),c=['A','B','C','D'],v=c.map(function(){return ri(1,9)*st});return G(barGraph(c,v,st,'こ'),'たてじくの 1目もりは いくつ ですか。',st,'こ')}],
+ b:[function(lv){var st=pick([2,5]),c=['りんご','みかん','ぶどう','もも'],v=c.map(function(){return ri(2,9)*st});var i=ri(0,3),j=(i+1)%4;while(v[i]===v[j])v[j]+=st;var a=Math.max(v[i],v[j]),b=Math.min(v[i],v[j]);return W(c[v[i]>v[j]?i:j]+'は '+c[v[i]>v[j]?j:i]+'より 何人 多いですか。',a+'－'+b+'＝'+(a-b),a-b,'人',barGraph(c,v,st,'人'))}]};
+SP['3-6']={p:['わり算で、わりきれずに のこった 数が あまり。','あまりは、わる数より 小さく なる。'],
+ a:[function(lv){var b=ri(2,9),q=ri(1,9),r=ri(1,b-1);return F((b*q+r)+' ÷ '+b+' ＝ □ あまり □',[q,r])}],
+ b:[function(lv){var b=ri(3,8),q=ri(2,8),r=ri(1,b-1);return W((b*q+r)+'このあめを 1人'+b+'こずつ 分けます。何人に 分けられて、何こ あまりますか。',(b*q+r)+'÷'+b+'＝'+q+'あまり'+r,q+'人に 分けられて '+r+'こ あまる')},
+    function(lv){var b=ri(3,6),q=ri(2,8),r=ri(1,b-1);return W((b*q+r)+'人が '+b+'人ずつ 長いすに すわります。みんなが すわるには、長いすは 何きゃく いりますか。',(b*q+r)+'÷'+b+'＝'+q+'あまり'+r+'　'+q+'＋1＝'+(q+1),q+1,'きゃく')}]};
+SP['3-7']={p:['一万が 10こで 十万、十万が 10こで 百万、百万が 10こで 千万。','10倍すると、右に 0が 1つ つく。'],
+ a:[function(lv){var a=ri(1,9),b=ri(1,9);return F('10000を '+a+'こと 1000を '+b+'こ あわせた 数は □',[a*10000+b*1000])},function(lv){var n=ri(12,999)*10;return pick([C(n+'を 10倍した 数',n*10),C(n+'を 10で わった 数',n/10)])},
+    function(lv){var a=ri(10000,99999),b=ri(10000,99999);return F(a+' □ '+b+'（＞か＜）',[a>b?'＞':'＜'])}]};
+SP['3-8']={p:['1km＝1000m','道にそって はかった 長さが 道のり、まっすぐ はかった 長さが きょり。'],
+ a:[function(lv){var a=ri(1,5),b=ri(1,999);return F(a+'km'+b+'m ＝ □m',[a*1000+b])},function(lv){var n=ri(1001,4999);if(n%1000===0)n++;return F(n+'m ＝ □km□m',[Math.floor(n/1000),n%1000])}],
+ b:[function(lv){var a=ri(4,9)*100,b=ri(3,9)*100;return W('家から 公園まで '+a+'m、公園から 駅まで '+b+'m です。家から 公園を 通って 駅までの 道のりは 何km何m ですか。',a+'＋'+b+'＝'+(a+b),Math.floor((a+b)/1000)+'km'+((a+b)%1000)+'m')}]};
+SP['3-9']={p:['円の まん中が 中心。中心から 円の まわりまでが 半径。','直径は 半径の 2倍。'],
+ a:[function(lv){var r=ri(2,12);return G(circFig(r,'cm'),'この円の 直径は 何cm ですか。',2*r,'cm')},function(lv){var d=ri(2,12)*2;return F('直径'+d+'cmの 円の 半径は □cm',[d/2])},function(lv){return pick([F('1つの 円では、半径は みんな □ 長さ',['同じ']),F('直径は 半径の □倍',[2])])}],
+ b:[function(lv){var d=ri(3,8)*2,n=ri(3,5);return W('直径'+d+'cmの ボールが '+n+'こ、はこに 1れつに ぴったり 入って います。はこの 横の 長さは 何cm ですか。',d+'×'+n+'＝'+(d*n),d*n,'cm')}]};
+SP['3-10']={p:['かけ算の ひっ算は、一のくらいから かける。','くり上がりを 小さく 書いて、あとで たす。'],
+ a:[function(lv){var a=ri(lv?23:12,lv?98:49),b=ri(2,9);return C(a+' × '+b,a*b)},function(lv){var a=ri(lv?123:101,lv?987:399),b=ri(2,lv?9:4);return C(a+' × '+b,a*b)}],
+ b:[function(lv){var a=ri(35,98),b=ri(3,9);return W('1こ '+a+'円の パンを '+b+'こ 買うと、代金は 何円 ですか。',a+'×'+b+'＝'+(a*b),a*b,'円')}]};
+SP['3-11']={p:['1を 10こに 分けた 1つ分が 0.1。','0.1が 7こで 0.7。1dL＝0.1L'],
+ a:[function(lv){var n=ri(2,29);return F('0.1を '+n+'こ あつめた 数は □',[fm(n/10)])},function(lv){var a=ri(1,49),b=ri(1,49);return C(fm(a/10)+' ＋ '+fm(b/10),fm((a+b)/10))},function(lv){var a=ri(20,59),b=ri(1,a-1);return C(fm(a/10)+' － '+fm(b/10),fm((a-b)/10))},
+    function(lv){var t=ri(1,19);return G(numLine(0,2,0.1,1,t/10),'アの めもりが あらわす 数は？',fm(t/10))}],
+ b:[function(lv){var a=ri(11,25),b=ri(3,9);return W('ジュースが '+fm(a/10)+'L あります。'+fm(b/10)+'L のむと、のこりは 何L ですか。',fm(a/10)+'－'+fm(b/10)+'＝'+fm((a-b)/10),fm((a-b)/10),'L')}]};
+SP['3-12']={p:['1kg＝1000g、1t＝1000kg','はかりの 1目もりが 何gかを 見よう。'],
+ a:[function(lv){return pick([F('1kg ＝ □g',[1000]),F('1t ＝ □kg',[1000])])},function(lv){var a=ri(1,5),b=ri(1,999);return F(a+'kg'+b+'g ＝ □g',[a*1000+b])},function(lv){var n=ri(1001,4999);return F(n+'g ＝ □kg□g',[Math.floor(n/1000),n%1000])}],
+ b:[function(lv){var a=ri(2,9)*100,b=ri(1,3);return W(a+'gの かごに '+b+'kgの みかんを 入れました。ぜんたいの 重さは 何kg何g ですか。',b+'kg＋'+a+'g',b+'kg'+a+'g')},function(lv){var a=ri(15,30)*100,b=ri(3,9)*100;return W('さとうが '+a+'g あります。'+b+'g つかうと、のこりは 何g ですか。',a+'－'+b+'＝'+(a-b),a-b,'g')}]};
+SP['3-13']={p:['1mを 3等分した 1つ分の 長さが '+FQ(1,3)+'m。','分母が 同じ 分数は、分子どうしを たす・ひく。'],
+ a:[function(lv){var d=ri(3,8),n=ri(1,d-1);return G(fracBar(n,d,'1m'),'色を ぬった 長さは 何m ですか。',FQ(n,d),'m')},function(lv){var d=ri(3,9),a=ri(1,d-2),b=ri(1,d-a);return C(FQ(a,d)+' ＋ '+FQ(b,d),a+b===d?'1':FQ(a+b,d))},function(lv){var d=ri(3,9),a=ri(2,d),b=ri(1,a-1);return C((a===d?'1':FQ(a,d))+' － '+FQ(b,d),FQ(a-b,d))},
+    function(lv){var d=ri(3,9),a=ri(1,d-1),b=ri(1,d-1);while(b===a)b=ri(1,d-1);return F(FQ(a,d)+' □ '+FQ(b,d)+'（＞か＜）',[a>b?'＞':'＜'])}]};
+SP['3-14']={p:['わからない 数を □に して 式に 書こう。','□＋5＝12 なら、□＝12－5'],
+ a:[function(lv){var a=ri(5,40),b=ri(5,40);return F('□ ＋ '+a+' ＝ '+(a+b),[b])},function(lv){var a=ri(5,40),b=ri(5,40);return F('□ － '+a+' ＝ '+b,[a+b])},function(lv){var a=ri(2,9),b=ri(2,9);return F('□ × '+a+' ＝ '+(a*b),[b])}],
+ b:[function(lv){var a=ri(10,40),b=ri(5,30);return W('カードを 何まいか もって いました。'+b+'まい もらったので '+(a+b)+'まいに なりました。はじめの まい数を □として 式に 書き、□を もとめましょう。','□＋'+b+'＝'+(a+b),a,'まい')}]};
+SP['3-15']={p:['6の 3倍は 6×3。','18は 6の 何倍か → 18÷6'],
+ a:[function(lv){var a=ri(2,9),b=ri(2,9);return C(a+'の '+b+'倍',a*b)},function(lv){var a=ri(2,9),b=ri(2,9);return F((a*b)+'は '+a+'の □倍',[b])},function(lv){var a=ri(2,9),b=ri(2,9);return F('□の '+b+'倍は '+(a*b),[a])}],
+ b:[function(lv){var a=ri(3,9),b=ri(2,6);return W('赤い テープは '+(a*b)+'cm、白い テープは '+a+'cm です。赤い テープの 長さは 白い テープの 何倍 ですか。',(a*b)+'÷'+a+'＝'+b,b,'倍')}]};
+var TS=[['5cm、5cm、5cm',0],['4cm、4cm、6cm',1],['3cm、5cm、5cm',1],['3cm、4cm、5cm',2],['6cm、6cm、6cm',0],['7cm、5cm、7cm',1],['2cm、3cm、4cm',2]];
+SP['3-16']={p:['2つの 辺の 長さが 等しい 三角形が 二等辺三角形。','3つの 辺の 長さが みんな 等しい 三角形が 正三角形。'],
+ a:[function(lv){var t=pick(TS);return X('辺の 長さが '+t[0]+'の 三角形は？',['正三角形','二等辺三角形','どちらでもない'],t[1])},function(lv){return pick([F('正三角形の 3つの 角の 大きさは みんな □',['同じ']),F('二等辺三角形は □つの 角の 大きさが 等しい',[2])])}]};
+SP['3-17']={p:['2けたを かける ひっ算は、一のくらい → 十のくらいの じゅんに かけて、さいごに たす。','十のくらいを かけた 答えは、1けた 左に ずらして 書く。'],
+ a:[function(lv){var a=ri(lv?23:12,lv?98:39),b=ri(lv?21:11,lv?89:29);return C(a+' × '+b,a*b)},function(lv){var a=ri(101,lv?789:299),b=ri(11,lv?49:19);return C(a+' × '+b,a*b)}],
+ b:[function(lv){var a=ri(65,250),b=ri(12,35);return W('1こ '+a+'円の ケーキを '+b+'こ 買います。代金は 何円 ですか。',a+'×'+b+'＝'+(a*b),a*b,'円')}]};
+SP['3-18']={p:['そろばんの 上の たま1こは 5、下の たま1こは 1。','はりに よせた たまだけを 数える。'],
+ a:[function(lv){var n=ri(lv?101:1,lv?9999:99);return G(soroban(n,4),'そろばんの 数を 読みましょう。（右はしが 一のくらい）',n)},function(lv){var a=ri(11,60),b=ri(11,39);return C(a+' ＋ '+b,a+b)}]};
+})();
+/* 4年 */
+(function(){
+function rnd10(n,p){return Math.round(n/p)*p}
+SP['4-1']={p:['一万の 1万倍が 一億、一億の 1万倍が 一兆。','4けたごとに 区切ると 読みやすい。'],
+ a:[function(lv){var a=ri(1,9),b=ri(1,9);return F('1億を '+a+'こ、1000万を '+b+'こ あわせた 数は □',[jp(a*1e8+b*1e7)])},function(lv){var a=ri(2,9),b=ri(1,9);return pick([C(a+'億 ＋ '+b+'億',jp((a+b)*1e8)),C(a+'兆 ＋ '+b+'兆',jp((a+b)*1e12))])},
+    function(lv){var a=ri(2,99);return pick([F(a+'億を 10倍した 数は □',[jp(a*1e9)]),F(a+'0億を 10で わった 数は □',[jp(a*1e8)])])}]};
+SP['4-2']={p:['わり算の ひっ算は「たてる → かける → ひく → おろす」。','あまりは わる数より 小さい。'],
+ a:[function(lv){var b=ri(2,9),q=ri(lv?12:11,lv?99:30),r=ri(0,b-1);return r?F((b*q+r)+' ÷ '+b+' ＝ □ あまり □',[q,r]):C((b*q)+' ÷ '+b,q)},function(lv){var b=ri(3,9),q=ri(101,lv?199:130);return C((b*q)+' ÷ '+b,q)}],
+ b:[function(lv){var b=ri(3,8),q=ri(12,40);return W((b*q)+'まいの 紙を '+b+'人で 同じ数ずつ 分けます。1人 何まいに なりますか。',(b*q)+'÷'+b+'＝'+q,q,'まい')}]};
+SP['4-3']={p:['折れ線グラフは、ものの 変わり方を 表す。','線の かたむきが 急なほど 変わり方が 大きい。'],
+ a:[function(lv){var labs=['6','8','10','12','14','16'],v=[ri(8,12)],i;for(i=1;i<6;i++)v.push(Math.max(2,Math.min(28,v[i-1]+ri(-1,5)*(i<4?1:-1))));var mx=Math.max.apply(null,v);return G(lineGraph(labs,v,0,30,5,'度'),'いちばん 高い 気温は 何度 ですか。（横じくは 時）',mx,'度')},
+    function(lv){var labs=['1月','2月','3月','4月','5月','6月'],v=[5,6,9,14,19,23].map(function(x){return x+ri(-1,1)});var d=v.slice(1).map(function(x,i){return x-v[i]}),k=d.indexOf(Math.max.apply(null,d));while(d.filter(function(x){return x===d[k]}).length>1){v[k+1]++;d=v.slice(1).map(function(x,i){return x-v[i]});k=d.indexOf(Math.max.apply(null,d))}
+     var o=labs.slice(0,5).map(function(l,i){return l+'〜'+labs[i+1]});return X('上がり方が いちばん 大きいのは？',o,k,lineGraph(labs,v,0,30,5,'度'))}]};
+SP['4-4']={p:['直角は 90°、半回転は 180°、1回転は 360°。','分度器の 中心を 頂点に あわせて はかる。'],
+ a:[function(lv){var a=ri(3,15)*10;return G(angleLine(a),'あの 角度は 何度 ですか。',180-a,'°')},function(lv){return pick([F('1回転の 角度は □°',[360]),F('半回転の 角度は □°',[180]),F('直角は □°',[90])])},function(lv){var p=pick([[30,60],[45,45],[30,45],[60,45],[90,30],[90,45]]);return C('三角じょうぎの '+p[0]+'°と '+p[1]+'°を あわせた 角度',p[0]+p[1],'°')}]};
+SP['4-5']={p:['四捨五入：すぐ下の くらいが 0〜4なら 切り捨て、5〜9なら 切り上げ。','「上から2けた」は、上から3けた目を 四捨五入。'],
+ a:[function(lv){var n=ri(1000,99999),pl=pick([[100,'百'],[1000,'千']]);return F(n+'を 四捨五入して、'+pl[1]+'の位までの がい数に すると □',[rnd10(n,pl[0])])},function(lv){var n=ri(10000,999999),d=String(n).length,p=Math.pow(10,d-2);return F(n+'を 上から2けたの がい数に すると □',[rnd10(n,p)])}],
+ b:[function(lv){var c=ri(2,9)*100;return F('四捨五入して 百の位までの がい数に すると '+c+'に なる 整数の うち、いちばん 小さい 数は □、いちばん 大きい 数は □',[c-50,c+49])}]};
+SP['4-6']={p:['0.1の 10分の1が 0.01、0.01の 10分の1が 0.001。','小数の たし算・ひき算は 小数点を そろえる。'],
+ a:[function(lv){var n=ri(11,399);return F('0.01を '+n+'こ あつめた 数は □',[fm(n/100)])},function(lv){var a=ri(101,899),b=ri(11,999-a);return C(fm(a/100)+' ＋ '+fm(b/100),fm((a+b)/100))},function(lv){var a=ri(200,999),b=ri(11,a-10);return C(fm(a/100)+' － '+fm(b/100),fm((a-b)/100))},function(lv){var n=ri(101,999);return F(n+'cm ＝ □m',[fm(n/100)])}],
+ b:[function(lv){var a=ri(120,250),b=ri(35,99);return W('ひもが '+fm(a/100)+'m あります。'+fm(b/100)+'m 使うと、のこりは 何m ですか。',fm(a/100)+'－'+fm(b/100)+'＝'+fm((a-b)/100),fm((a-b)/100),'m')}]};
+SP['4-7']={p:['2けたで わる ときは、わる数を 何十と みて 商の 見当を つける。','見当が 大きすぎたら 1小さく する。'],
+ a:[function(lv){var b=ri(12,lv?49:25),q=ri(2,9),r=ri(0,b-1);return r?F((b*q+r)+' ÷ '+b+' ＝ □ あまり □',[q,r]):C((b*q)+' ÷ '+b,q)},function(lv){var b=ri(12,39),q=ri(11,lv?39:20);return C((b*q)+' ÷ '+b,q)}],
+ b:[function(lv){var b=ri(12,30),q=ri(5,25),r=ri(1,b-1);return W((b*q+r)+'本の えんぴつを '+b+'本ずつ たばに します。何たば できて、何本 あまりますか。',(b*q+r)+'÷'+b+'＝'+q+'あまり'+r,q+'たば できて '+r+'本 あまる')}]};
+SP['4-8']={p:['もとに する 大きさを 1と みたとき、何倍に あたるかで くらべる。','□の 3倍が 12 → □＝12÷3'],
+ a:[function(lv){var a=ri(2,12),b=ri(2,9);return F('□の '+b+'倍は '+(a*b),[a])},function(lv){var a=ri(2,12),b=ri(2,9);return F((a*b)+'は '+a+'の □倍',[b])}],
+ b:[function(lv){var a=ri(2,5)*10,k1=ri(2,4),b=ri(2,5)*10,k2=ri(2,5);while(k2===k1)k2=ri(2,5);return W('Aの ゴムは '+a+'cmが '+(a*k1)+'cmに、Bの ゴムは '+b+'cmが '+(b*k2)+'cmに のびました。よく のびるのは どちらですか。','A '+(a*k1)+'÷'+a+'＝'+k1+'　B '+(b*k2)+'÷'+b+'＝'+k2,k1>k2?'A':'B')}]};
+SP['4-9']={p:['そろばんの 定位点を 一の位に きめて 読む。'],
+ a:[function(lv){var n=ri(1000,9999);return G(soroban(n,4),'そろばんの 数を 読みましょう。（右はしが 一の位）',n)},function(lv){var a=ri(11,99),b=ri(11,99);return C(fm(a/10)+' ＋ '+fm(b/10),fm((a+b)/10))},function(lv){var a=ri(2,6),b=ri(1,3);return C(a+'億 ＋ '+b+'億',(a+b)+'億')}]};
+var S4=[['trap','台形'],['para','平行四辺形'],['rhom','ひし形'],['rect','長方形'],['square','正方形']];
+SP['4-10']={p:['向かい合う 1組の 辺が 平行な 四角形が 台形。2組とも 平行なら 平行四辺形。','4つの 辺の 長さが みんな 等しい 四角形が ひし形。'],
+ a:[function(lv){var k=pick(S4.slice(0,3)),o=shuf(S4.slice(0,3).map(function(z){return z[1]}));return X('この 四角形の 名前は？',o,o.indexOf(k[1]),shapeFig(k[0]))},
+    function(lv){return pick([X('平行四辺形の 向かい合う 辺の 長さは？',['等しい','ちがう'],0),X('ひし形の 対角線は どのように 交わる？',['垂直に 交わる','平行に なる'],0),F('1本の 直線に 垂直な 2本の 直線は □',['平行'])])}]};
+SP['4-11']={p:['（ ）の 中 → ×÷ → ＋－ の じゅんに 計算する。','□×○＋△×○＝（□＋△）×○'],
+ a:[function(lv){var a=ri(2,20),b=ri(2,9),c=ri(2,9);return pick([C(a+' ＋ '+b+' × '+c,a+b*c),C('('+a+' ＋ '+b+') × '+c,(a+b)*c),C(a*c+b*c+' － '+b+' × '+c,a*c)])},function(lv){var a=ri(2,9),b=ri(2,9),c=ri(2,9);return F(a+'×'+b+' ＋ '+a+'×'+c+' ＝ '+a+'×（□）',[b+'＋'+c])}],
+ b:[function(lv){var a=ri(80,150),b=ri(2,5),c=1000;return W(a+'円の ノートを '+b+'さつ 買って、'+c+'円 出しました。おつりは いくらですか。1つの 式に 書いて 答えましょう。',c+'－'+a+'×'+b+'＝'+(c-a*b),c-a*b,'円')}]};
+SP['4-12']={p:['長方形の 面積 ＝ たて × 横、正方形の 面積 ＝ 1辺 × 1辺','1m²＝10000cm²、1a＝100m²、1ha＝10000m²、1km²＝1000000m²'],
+ a:[function(lv){var a=ri(3,15),b=ri(3,15);return G(areaShape('rect',{a:a,b:b},'cm'),'長方形の 面積は 何cm² ですか。',a*b,'cm²')},function(lv){return pick([F('1m² ＝ □cm²',[10000]),F('1a ＝ □m²',[100]),F('1ha ＝ □m²',[10000]),F('1km² ＝ □m²',[1000000])])},
+    function(lv){var w=ri(4,6),h=ri(4,5),cw=ri(1,w-2),ch=ri(1,h-2),c=[];for(var i=0;i<w;i++)for(var j=0;j<h;j++)if(!(i<cw&&j<ch))c.push([i,j]);return G(cells([{x:0,c:c,f:'#9fd3ff'}],22),'1目もり 1cmの 方眼です。色の 部分の 面積は 何cm² ですか。',w*h-cw*ch,'cm²')}],
+ b:[function(lv){var a=ri(20,60),b=ri(20,50);return W('たて'+a+'m、横'+b+'mの 畑の 面積は 何m² ですか。また、何a ですか。',a+'×'+b+'＝'+(a*b),(a*b)+'m²（'+fm(a*b/100)+'a）')}]};
+SP['4-13']={p:['分子が 分母より 大きいか 同じ 分数が 仮分数。1'+FQ(1,3)+'の ような 分数が 帯分数。','分母が 同じ なら、分子どうしを 計算する。'],
+ a:[function(lv){var d=ri(2,9),n=ri(d+1,d*3);if(n%d===0)n++;return F(FQ(n,d)+'を 帯分数に すると □',[MX(n,d)])},function(lv){var d=ri(3,9),a=ri(1,d*2),b=ri(1,d*2);return C(FQ(a,d)+' ＋ '+FQ(b,d),(a+b)%d===0?String((a+b)/d):FQ(a+b,d))},function(lv){var d=ri(3,9),a=ri(d+1,d*3),b=ri(1,a-1);return C(FQ(a,d)+' － '+FQ(b,d),(a-b)%d===0?String((a-b)/d):FQ(a-b,d))}]};
+SP['4-14']={p:['表に 書いて、2つの 数の 変わり方の きまりを 見つける。','きまりを 式に 表すと べんり。'],
+ a:[function(lv){var x=[1,2,3,4,5],k=pick([[4,'正方形の 1辺の 長さと まわりの 長さ'],[3,'正三角形の 1辺の 長さと まわりの 長さ']]);var h=ri(2,4);return F(k[1]+'<br>'+tbl([['1辺（cm）'].concat(x),['まわり（cm）'].concat(x.map(function(v,i){return i===h||i===h-1?'□':v*k[0]}))]),[x[h-1]*k[0],x[h]*k[0]])},
+    function(lv){var s=pick([10,12,15]),n=ri(3,8);return F('まわりの 長さが '+(s*2)+'cmの 長方形で、たてが '+n+'cmの とき、横は □cm（たて＋横＝'+s+'）',[s-n])}]};
+SP['4-15']={p:['見積もりは、がい数に してから 計算する。','「およそ いくら」の ときに 使う。'],
+ a:[function(lv){var a=ri(120,980),b=ri(120,980);return F(a+'＋'+b+'を、百の位までの がい数に して 見積もると □',[rnd10(a,100)+rnd10(b,100)])},function(lv){var a=ri(12,98),b=ri(12,98);var A=rnd10(a,10),B=rnd10(b,10);return F(a+'×'+b+'を、上から1けたの がい数に して 見積もると □',[(a<95?rnd10(a,10):100)*(b<95?rnd10(b,10):100)])}],
+ b:[function(lv){var p=[ri(180,420),ri(180,420),ri(180,420)];var s=p.map(function(x){return rnd10(x,100)}).reduce(function(x,y){return x+y});return W(p.join('円、')+'円の 品物を 買います。百の位までの がい数に して、代金を 見積もりましょう。',p.map(function(x){return rnd10(x,100)}).join('＋')+'＝'+s,'およそ'+s,'円')}]};
+SP['4-16']={p:['小数×整数は、小数点が ないものとして 計算し、あとで 小数点を うつ。','小数÷整数は、商の 小数点を わられる数の 小数点に そろえる。'],
+ a:[function(lv){var a=ri(11,lv?99:49),b=ri(2,9);return C(fm(a/10)+' × '+b,fm(a*b/10))},function(lv){var b=ri(2,9),q=ri(11,lv?99:49);return C(fm(b*q/10)+' ÷ '+b,fm(q/10))}],
+ b:[function(lv){var a=ri(12,35),b=ri(3,9);return W('1本 '+fm(a/10)+'Lの ジュースが '+b+'本 あります。ぜんぶで 何L ですか。',fm(a/10)+'×'+b+'＝'+fm(a*b/10),fm(a*b/10),'L')},function(lv){var b=ri(3,6),q=ri(12,30);return W(fm(b*q/10)+'mの リボンを '+b+'人で 同じ 長さに 分けると、1人 何m ですか。',fm(b*q/10)+'÷'+b+'＝'+fm(q/10),fm(q/10),'m')}]};
+SP['4-17']={p:['直方体・立方体の 面は 6つ、辺は 12本、頂点は 8こ。','向かい合う 面は 平行、となりあう 面は 垂直。'],
+ a:[function(lv){return pick([F('直方体の 面は □つ、辺は □本、頂点は □こ',[6,12,8]),F('立方体の 面は どれも □',['正方形']),X('直方体の 向かい合う 面は？',['平行','垂直'],0),X('直方体の となりあう 面は？',['垂直','平行'],0)])},
+    function(lv){var l=ri(4,9),w=ri(2,5),h=ri(2,6);return G(box3d(l,w,h,'cm'),'この 直方体の 辺の 長さを ぜんぶ たすと 何cm ですか。',4*(l+w+h),'cm')}]};
+})();
+/* 5年 */
+(function(){
+function sd(a,b){return fm(a/b)}
+SP['5-1']={p:['10倍・100倍すると 小数点は 右へ 1けた・2けた うつる。','10で わると 小数点は 左へ 1けた うつる。'],
+ a:[function(lv){var x=ri(101,9999)/1000,k=pick([10,100,1000]);return C(fm(x)+' × '+k,fm(x*k))},function(lv){var x=ri(11,999)/10,k=pick([10,100]);return C(fm(x)+' ÷ '+k,fm(x/k))},function(lv){var n=ri(1001,9999);return F(fm(n/1000)+'は 0.001を □こ あつめた 数',[n])}]};
+SP['5-2']={p:['直方体の 体積 ＝ たて × 横 × 高さ、立方体の 体積 ＝ 1辺 × 1辺 × 1辺','1L＝1000cm³、1m³＝1000000cm³'],
+ a:[function(lv){var l=ri(3,12),w=ri(2,8),h=ri(2,8);return G(box3d(l,w,h,'cm'),'この 直方体の 体積は 何cm³ ですか。',l*w*h,'cm³')},function(lv){var a=ri(2,9);return C('1辺'+a+'cmの 立方体の 体積',a*a*a,'cm³')},function(lv){return pick([F('1L ＝ □cm³',[1000]),F('1m³ ＝ □cm³',[1000000]),F('1m³ ＝ □L',[1000])])}],
+ b:[function(lv){var l=ri(2,6)*10,w=ri(2,4)*10,h=ri(2,4)*10;return W('内のりが たて'+w+'cm、横'+l+'cm、深さ'+h+'cmの 水そうに 入る 水は 何L ですか。',w+'×'+l+'×'+h+'＝'+(l*w*h),fm(l*w*h/1000),'L',box3d(l,w,h,'cm',['#d6ebf8','#eaf4fc','#bcdcff']))}]};
+SP['5-3']={p:['□が 2倍、3倍…に なると ○も 2倍、3倍…に なる とき、○は □に 比例する。'],
+ a:[function(lv){var k=ri(2,9),x=[1,2,3,4,5,6],h=ri(1,4);return F('1mの 重さが '+k+'gの はり金の 長さと 重さ<br>'+tbl([['長さ（m）'].concat(x),['重さ（g）'].concat(x.map(function(v,i){return i===h||i===h+1?'□':v*k}))]),[(h+1)*k,(h+2)*k])},function(lv){var k=pick([2,3,4]);return F('長さが '+k+'倍に なると、重さも □倍に なる（比例）',[k])}]};
+SP['5-4']={p:['小数×小数は、小数点が ないものとして 計算し、かけた 2つの 数の 小数点より 右の けた数の 和だけ、答えの 小数点を うつ。'],
+ a:[function(lv){var a=ri(11,lv?99:39),b=ri(11,lv?99:29);return C(fm(a/10)+' × '+fm(b/10),fm(a*b/100))},function(lv){var a=ri(101,999),b=ri(2,9);return C(fm(a/100)+' × '+fm(b/10),fm(a*b/1000))}],
+ b:[function(lv){var p=ri(8,25)*10,l=ri(12,38);return W('1mの ねだんが '+p+'円の リボンを '+fm(l/10)+'m 買います。代金は 何円 ですか。',p+'×'+fm(l/10)+'＝'+fm(p*l/10),fm(p*l/10),'円')}]};
+SP['5-5']={p:['小数で わる ときは、わる数が 整数に なるように 両方を 10倍して 計算する。','商の 小数点は、うつした わられる数の 小数点に そろえる。'],
+ a:[function(lv){var b=ri(12,lv?49:25),q=ri(2,lv?40:12);return C(fm(b*q/10)+' ÷ '+fm(b/10),q)},function(lv){var b=ri(2,9),q=ri(11,99);return C(fm(b*q/100)+' ÷ '+fm(b/10),fm(q/10))}],
+ b:[function(lv){var b=ri(12,25),q=ri(11,40)*10;var c=b*q/10;return W(fm(b/10)+'mで '+fm(c)+'円の 布が あります。1mの ねだんは 何円 ですか。',fm(c)+'÷'+fm(b/10)+'＝'+q,q,'円')}]};
+SP['5-6']={p:['三角形の 3つの 角の 和は 180°、四角形の 4つの 角の 和は 360°。','ぴったり 重なる 図形を 合同と いう。'],
+ a:[function(lv){var a=ri(3,8)*10,b=ri(3,8)*10;if(a+b>150)b=150-a;return G(triAng(a,b,[a+'°',b+'°','?']),'?の 角度は 何度 ですか。',180-a-b,'°')},function(lv){var n=pick([4,5,6,8]);return F(n+'角形の 角の 大きさの 和は □°',[180*(n-2)])},function(lv){var a=ri(60,120),b=ri(60,110),c=ri(50,100);return C('四角形の 3つの 角が '+a+'°、'+b+'°、'+c+'°の とき、のこりの 角',360-a-b-c,'°')}]};
+SP['5-7']={p:['2で わりきれる 整数が 偶数、わりきれないのが 奇数。','いくつかの 数に 共通な 倍数が 公倍数、共通な 約数が 公約数。'],
+ a:[function(lv){var n=ri(10,99);return X(n+'は？',['偶数','奇数'],n%2)},function(lv){var a=pick([2,3,4,5,6,8,9,10,12]),b=pick([3,4,5,6,8,9,10,15]);while(b===a)b=pick([3,4,5,6,8,9,10,15]);return F(a+'と '+b+'の 最小公倍数は □',[lcm(a,b)])},
+    function(lv){var g=pick([2,3,4,6]),a=g*ri(2,6),b=g*ri(2,6);while(b===a)b=g*ri(2,7);return F(a+'と '+b+'の 最大公約数は □',[gcd(a,b)])},function(lv){var n=pick([12,16,18,20,24,30]),d=[];for(var i=1;i<=n;i++)if(n%i===0)d.push(i);return F(n+'の 約数を ぜんぶ 書くと □',[d.join('、')])}],
+ b:[function(lv){var a=pick([6,8,10,12]),b=pick([9,15,16,18]);return W('東駅から A行きの バスは '+a+'分ごと、B行きの バスは '+b+'分ごとに 出ます。午前9時に 同時に 出ました。次に 同時に 出るのは 何分後 ですか。',a+'と'+b+'の最小公倍数',lcm(a,b),'分後')}]};
+SP['5-8']={p:['分母が ちがう 分数は、通分して（分母を そろえて）から 計算する。','答えは 約分する。'],
+ a:[function(lv){var b=pick([2,3,4,5,6]),d=pick([3,4,6,8,10]);while(d===b)d=pick([3,4,6,8,10]);var a=ri(1,b-1),c=ri(1,d-1);return C(FQ(a,b)+' ＋ '+FQ(c,d),FX(a*d+c*b,b*d))},
+    function(lv){var b=pick([2,3,4,5]),d=pick([6,8,10,12]);var a=ri(1,b-1),c=ri(1,d-1);while(a*d===c*b){c=ri(1,d-1)}if(a/b<=c/d){var t=a;a=c;c=t;t=b;b=d;d=t}return C(FQ(a,b)+' － '+FQ(c,d),FX(a*d-c*b,b*d))}]};
+SP['5-9']={p:['平均 ＝ 合計 ÷ 個数','合計 ＝ 平均 × 個数'],
+ a:[function(lv){var n=ri(4,5),m=ri(20,40),v=[];for(var i=0;i<n-1;i++)v.push(m+ri(-4,4));v.push(m*n-v.reduce(function(a,b){return a+b},0));return C(v.join('、')+' の 平均',m)}],
+ b:[function(lv){var m=ri(40,80),n=ri(4,8);return W('1こ 平均 '+m+'gの たまごが '+n+'こ あります。ぜんぶで 何g ですか。',m+'×'+n+'＝'+(m*n),m*n,'g')},function(lv){var v=[ri(20,40),ri(20,40),ri(20,40),ri(20,40)];v[3]+=(4-v.reduce(function(a,b){return a+b},0)%4)%4;var s=v.reduce(function(a,b){return a+b},0);var m=s/4;return W('4日間に 読んだ ページ数は '+v.join('、')+'ページ でした。1日 平均 何ページ 読みましたか。',s+'÷4＝'+fm(m),fm(m),'ページ')}]};
+SP['5-10']={p:['こみぐあいは、1m²あたりの 人数で くらべる。','速さ ＝ 道のり ÷ 時間、道のり ＝ 速さ × 時間'],
+ a:[function(lv){var v=ri(3,9)*10,t=ri(2,5);return pick([C('時速'+v+'kmで '+t+'時間 進む 道のり',v*t,'km'),C((v*t)+'kmを '+t+'時間で 進む 速さ（時速）',v,'km')])},function(lv){var v=ri(4,9)*10,t=ri(2,5);return C('分速'+v+'mで '+(v*t)+'m 進む のに かかる 時間',t,'分')}],
+ b:[function(lv){var a=ri(10,20),b=ri(10,20),pa=a*ri(2,4),pb=b*ri(2,4);while(pa/a===pb/b)pb=b*ri(2,5);return W('Aの 部屋は '+a+'m²に '+pa+'人、Bの 部屋は '+b+'m²に '+pb+'人 います。どちらが こんで いますか。','A '+pa+'÷'+a+'＝'+fm(pa/a)+'　B '+pb+'÷'+b+'＝'+fm(pb/b),pa/a>pb/b?'A':'B')},
+    function(lv){var v=ri(40,80),t=ri(2,4);return W('時速'+v+'kmで 走る 車は、'+t+'時間で 何km 進みますか。',v+'×'+t+'＝'+(v*t),v*t,'km')}]};
+SP['5-11']={p:['三角形 ＝ 底辺×高さ÷2、平行四辺形 ＝ 底辺×高さ','台形 ＝（上底＋下底）×高さ÷2、ひし形 ＝ 対角線×対角線÷2'],
+ a:[function(lv){var b=ri(3,12)*2,h=ri(3,12);return G(areaShape('tri',{b:b,h:h,p:.3+rnd()*.4},'cm'),'三角形の 面積は 何cm² ですか。',b*h/2,'cm²')},function(lv){var b=ri(4,14),h=ri(3,10);return G(areaShape('para',{b:b,h:h},'cm'),'平行四辺形の 面積は 何cm² ですか。',b*h,'cm²')},
+    function(lv){var a=ri(2,8),b=a+ri(1,6)*2,h=ri(2,6)*2;return G(areaShape('trap',{a:a,b:b,h:h},'cm'),'台形の 面積は 何cm² ですか。',(a+b)*h/2,'cm²')},function(lv){var a=ri(3,8)*2,b=ri(3,8)*2;return G(areaShape('rhom',{a:a,b:b},'cm'),'ひし形の 面積は 何cm² ですか。',a*b/2,'cm²')}],
+ b:[function(lv){var b=ri(4,12),h=ri(3,9),s=b*h;return W('面積が '+s+'cm²で、底辺が '+b+'cmの 平行四辺形の 高さは 何cm ですか。',s+'÷'+b+'＝'+h,h,'cm')}]};
+SP['5-12']={p:['円周 ＝ 直径 × 3.14','正n角形は、円の 中心の まわりを n等分して かける（中心の 角 ＝ 360°÷n）。'],
+ a:[function(lv){var d=ri(2,20);return G(circFig(d,'cm','d'),'この 円の 円周は 何cm ですか。',fm(d*3.14),'cm')},function(lv){var d=ri(2,15);return F('円周が '+fm(d*3.14)+'cmの 円の 直径は □cm',[d])},function(lv){var n=pick([3,4,5,6,8,9,10,12]);return F('正'+n+'角形を かくとき、円の 中心の まわりの 角を □°ずつ 等分する',[360/n])}],
+ b:[function(lv){var d=ri(30,70);return W('直径'+d+'cmの 車輪が 1回転すると、何cm 進みますか。',d+'×3.14＝'+fm(d*3.14),fm(d*3.14),'cm')}]};
+SP['5-13']={p:['くらべる量 ＝ もとに する量 × 何倍','何倍 ＝ くらべる量 ÷ もとに する量（小数の 倍も ある）'],
+ a:[function(lv){var a=ri(2,9)*10,k=pick([1.2,1.5,2.5,0.4,0.6,0.8]);return C(a+'mの '+k+'倍',fm(a*k),'m')},function(lv){var a=pick([4,5,8,10,20]),k=pick([0.5,1.5,2.5,0.4,1.2]);return F(fm(a*k)+'は '+a+'の □倍',[k])}],
+ b:[function(lv){var a=pick([40,50,80,120]),k=pick([1.5,2.5,0.8]);return W('白い ひもは '+a+'cm、赤い ひもは '+fm(a*k)+'cm です。赤い ひもの 長さは 白い ひもの 何倍 ですか。',fm(a*k)+'÷'+a+'＝'+k,k,'倍')}]};
+SP['5-14']={p:['わり算の 商は 分数で 表せる（3÷4＝'+FQ(3,4)+'）。','分数を 小数に するときは、分子 ÷ 分母。'],
+ a:[function(lv){var a=ri(1,9),b=ri(2,9);while(b===a)b=ri(2,9);return F(a+' ÷ '+b+' ＝ □（分数で）',[FR(a,b)])},function(lv){var p=pick([[1,2],[1,4],[3,4],[2,5],[3,5],[1,8],[7,10],[3,20]]);return F(FQ(p[0],p[1])+'を 小数で 表すと □',[fm(p[0]/p[1])])},function(lv){var p=pick([[3,10],[7,10],[1,100],[13,100],[2,10],[25,100]]);return F(fm(p[0]/p[1])+'を 分数で 表すと □',[FR(p[0],p[1])])}]};
+SP['5-15']={p:['割合 ＝ くらべる量 ÷ もとに する量','百分率：0.01 ＝ 1%、歩合：0.1 ＝ 1割'],
+ a:[function(lv){var p=pick([0.03,0.25,0.4,0.6,0.75,1.2]);return pick([F(fm(p)+'を 百分率で 表すと □%',[fm(p*100)]),F(fm(p*100)+'%を 小数で 表すと □',[fm(p)])])},function(lv){var b=pick([20,40,80,200]),p=pick([0.1,0.2,0.25,0.4,0.5,0.75]);while(b*p%1)p=pick([0.1,0.2,0.4,0.5]);return F(b+'人を もとに した '+fm(b*p)+'人の 割合は □',[fm(p)])},function(lv){var b=pick([200,500,800,1200]),p=pick([10,20,25,30,40]);return C(b+'円の '+p+'%',b*p/100,'円')}],
+ b:[function(lv){var b=pick([1000,1500,2000,3000]),p=pick([10,20,30]);return W(b+'円の シャツが '+p+'%引きで 売られています。代金は 何円 ですか。',b+'×（1－'+fm(p/100)+'）＝'+(b*(100-p)/100),b*(100-p)/100,'円')},
+    function(lv){var n=pick([20,25,40,50]),k=pick([0.4,0.6,0.8]);return W('シュートを '+n+'回 して、'+fm(n*k)+'回 入りました。入った 割合は 何% ですか。',fm(n*k)+'÷'+n+'＝'+k,fm(k*100),'%')}]};
+SP['5-16']={p:['帯グラフ・円グラフは、全体を 100%として 割合を 表す。','部分の 量 ＝ 全体 × 割合'],
+ a:[function(lv){var p=[ri(3,5)*10,ri(2,3)*10,ri(1,2)*10];p.push(100-p[0]-p[1]-p[2]);var n=['犬','ねこ','鳥','その他'],i=ri(0,3);return G(bandGraph(n.map(function(x,j){return[x,p[j]]})),'すきな 動物の 帯グラフです。'+n[i]+'は 何% ですか。',p[i],'%')}],
+ b:[function(lv){var p=[ri(3,5)*10,ri(2,3)*10,ri(1,2)*10];p.push(100-p[0]-p[1]-p[2]);var n=['犬','ねこ','鳥','その他'],T=pick([40,60,80,200]);return W('すきな 動物を '+T+'人に 聞きました。ねこが すきな 人は 何人 ですか。',T+'×'+fm(p[1]/100)+'＝'+fm(T*p[1]/100),fm(T*p[1]/100),'人',bandGraph(n.map(function(x,j){return[x,p[j]]})))}]};
+SP['5-17']={p:['n角柱の 側面は n こ、頂点は 2n こ、辺は 3n 本。','円柱の 側面を 開くと 長方形に なる。'],
+ a:[function(lv){var n=ri(3,8);return F(n+'角柱の 側面の 数は □、頂点の 数は □、辺の 数は □',[n,2*n,3*n])},function(lv){return pick([X('角柱の 2つの 底面は？',['平行で 合同','垂直で 合同'],0),X('円柱の 側面を 開くと どんな 形？',['長方形','円','三角形'],0),X('角柱の 側面の 形は？',['長方形か 正方形','三角形'],0)])}]};
+})();
+/* 6年（⑬は専用プリント） */
+(function(){
+var SY=[['正方形',1,1],['長方形',1,1],['ひし形',1,1],['平行四辺形',0,1],['二等辺三角形',1,0],['正三角形',1,0],['台形（等脚でない）',0,0],['円',1,1],['正五角形',1,0],['正六角形',1,1]];
+SP['6-1']={p:['1本の 直線を 折り目に して ぴったり 重なる 図形が 線対称。','1つの 点の まわりに 180°回して ぴったり 重なる 図形が 点対称。'],
+ a:[function(lv){var s=pick(SY);return X(s[0]+'は 線対称な 図形？',['はい','いいえ'],s[1]?0:1)},function(lv){var s=pick(SY);return X(s[0]+'は 点対称な 図形？',['はい','いいえ'],s[2]?0:1)},function(lv){var n=pick([3,4,5,6,8]);return F('正'+n+'角形の 対称の 軸は □本',[n])}]};
+SP['6-2']={p:['わからない 数を x などの 文字で 表す。','x＋5＝12 → x＝12－5＝7'],
+ a:[function(lv){var a=ri(2,9),x=ri(2,12);return F('y＝x×'+a+' で、xが '+x+'の とき yは □',[a*x])},function(lv){var a=ri(3,30),b=ri(a+2,a+40);return F('x ＋ '+a+' ＝ '+b+'　x ＝ □',[b-a])},function(lv){var a=ri(2,9),x=ri(2,15);return F('x × '+a+' ＝ '+(a*x)+'　x ＝ □',[x])}],
+ b:[function(lv){var p=ri(6,15)*10,n=ri(3,8);return W('1こ x円の パンを '+n+'こ 買うと、代金は '+(p*n)+'円 でした。xを 使った 式に 表して、xを もとめましょう。','x×'+n+'＝'+(p*n),p,'円')}]};
+SP['6-3']={p:['分数 × 整数 は、分子に 整数を かける。','分数 ÷ 整数 は、分母に 整数を かける。（約分できれば 約分）'],
+ a:[function(lv){var d=ri(3,9),n=ri(1,d-1),k=ri(2,6);return C(FQ(n,d)+' × '+k,FX(n*k,d))},function(lv){var d=ri(2,9),n=ri(1,d+3),k=ri(2,6);return C(FQ(n,d)+' ÷ '+k,FX(n,d*k))}]};
+SP['6-4']={p:['分数 × 分数 は、分母どうし・分子どうしを かける。','とちゅうで 約分すると 計算が かんたん。'],
+ a:[function(lv){var b=ri(2,9),d=ri(2,9),a=ri(1,b+2),c=ri(1,d+2);return C(FQ(a,b)+' × '+FQ(c,d),FX(a*c,b*d))}],
+ b:[function(lv){var b=pick([3,4,5]),a=ri(1,b-1),d=pick([2,3,4]),c=ri(1,d+2);return W('1m²を ぬるのに '+FQ(a,b)+'dLの ペンキを 使います。'+FQ(c,d)+'m²を ぬるには 何dL いりますか。',FQ(a,b)+'×'+FQ(c,d),FX(a*c,b*d),'dL')}]};
+SP['6-5']={p:['分数で わる ときは、わる数の 逆数を かける。',''+FQ(2,3)+'の 逆数は '+FQ(3,2)+'。'],
+ a:[function(lv){var b=ri(2,9),d=ri(2,9),a=ri(1,b+2),c=ri(1,d+2);return C(FQ(a,b)+' ÷ '+FQ(c,d),FX(a*d,b*c))},function(lv){var b=ri(2,9),a=ri(1,9);while(a===b)a=ri(1,9);return F(FQ(a,b)+'の 逆数は □',[FR(b,a)])}],
+ b:[function(lv){var b=pick([3,4,5]),a=ri(1,b-1),d=pick([2,3,5]),c=ri(1,d-1);return W(FQ(c,d)+'mの 重さが '+FQ(a,b)+'kgの 鉄の ぼうが あります。1mの 重さは 何kg ですか。',FQ(a,b)+'÷'+FQ(c,d),FX(a*d,b*c),'kg')}]};
+SP['6-6']={p:['くらべる量 ＝ もとに する量 × 分数の 倍','何倍 ＝ くらべる量 ÷ もとに する量'],
+ a:[function(lv){var d=pick([2,3,4,5]),n=ri(1,d+2),a=d*ri(2,6);return C(a+'mの '+FQ(n,d)+'倍',FX(a*n,d),'m')},function(lv){var a=ri(5,15),c=ri(2,14);return F(c+'は '+a+'の □倍（分数で）',[FR(c,a)])}]};
+SP['6-7']={p:['平均値 ＝ 合計 ÷ 個数','中央値は 大きさの 順に ならべた まん中の 値、最頻値は いちばん 多く 出てくる 値。'],
+ a:[function(lv){var v=[];for(var i=0;i<7;i++)v.push(ri(2,12));var m=pick(v);v[ri(0,6)]=m;v[ri(0,6)]=m;var s=v.slice().sort(function(a,b){return a-b}),cnt={};v.forEach(function(x){cnt[x]=(cnt[x]||0)+1});var mx=Math.max.apply(null,Object.values(cnt)),modes=Object.keys(cnt).filter(function(k){return cnt[k]===mx});
+   var which=pick(modes.length===1?['中央値','最頻値','範囲（最大－最小）']:['中央値','範囲（最大－最小）']);var ans=which==='中央値'?s[3]:which==='最頻値'?modes[0]:s[6]-s[0];return F('データ：'+v.join('、')+'<br>'+which+'は □',[ans])},
+    function(lv){var n=5,m=ri(5,12),v=[];for(var i=0;i<n-1;i++)v.push(m+ri(-3,3));v.push(m*n-v.reduce(function(a,b){return a+b},0));return F('データ：'+v.join('、')+'<br>平均値は □',[m])}]};
+SP['6-8']={p:['円の 面積 ＝ 半径 × 半径 × 3.14','半円は 円の 面積の 半分。'],
+ a:[function(lv){var r=ri(1,lv?10:5);return G(circFig(r,'cm','r'),'円の 面積は 何cm² ですか。',fm(r*r*3.14),'cm²')},function(lv){var d=ri(2,10)*2;return C('直径'+d+'cmの 円の 面積',fm(d*d/4*3.14),'cm²')},function(lv){var r=ri(2,10);return G(halfFig(r,'cm'),'半円の 面積は 何cm² ですか。',fm(r*r*3.14/2),'cm²')}],
+ b:[function(lv){var r=pick([10,20,30]);return W('半径'+r+'cmの 円の 形を した ピザを 4等分しました。1切れの 面積は 何cm² ですか。',r+'×'+r+'×3.14÷4＝'+fm(r*r*3.14/4),fm(r*r*3.14/4),'cm²')}]};
+SP['6-9']={p:['角柱・円柱の 体積 ＝ 底面積 × 高さ','円柱の 底面積 ＝ 半径 × 半径 × 3.14'],
+ a:[function(lv){var r=ri(1,lv?6:3),h=ri(2,10);return G(cylFig(r,h,'cm',1),'円柱の 体積は 何cm³ ですか。',fm(r*r*3.14*h),'cm³')},function(lv){var s=ri(6,30),h=ri(3,12);return C('底面積'+s+'cm²、高さ'+h+'cmの 角柱の 体積',s*h,'cm³')},function(lv){var b=ri(2,6)*2,hh=ri(3,8),l=ri(4,12);return C('底面が 底辺'+b+'cm・高さ'+hh+'cmの 三角形で、高さ'+l+'cmの 三角柱の 体積',b*hh/2*l,'cm³')}]};
+SP['6-10']={p:['もれなく、重ならないように 図や 表に かいて 数える。','A・B・Cの ならび方は 3×2×1＝6通り。'],
+ a:[function(lv){var n=pick([3,4]);return F(n+'人が 1れつに ならぶ ならび方は □通り',[n===3?6:24])},function(lv){var n=pick([4,5,6]);return F(n+'チームが どの チームとも 1回ずつ 試合を すると、試合数は □',[n*(n-1)/2])},function(lv){var k=pick([2,3]);return F('コインを '+k+'回 投げる とき、表と 裏の 出方は □通り',[Math.pow(2,k)])},function(lv){return F('1、2、3の カードで できる 2けたの 整数は □通り',[6])}]};
+SP['6-11']={p:['a：bの 両方に 同じ 数を かけても わっても、比は 等しい。','比を かんたんに する ときは、最大公約数で わる。'],
+ a:[function(lv){var g=ri(2,9),a=ri(1,9),b=ri(1,9);while(gcd(a,b)!==1||a===b)b=ri(1,9);return F((a*g)+'：'+(b*g)+'を かんたんな 比に すると □',[a+'：'+b])},function(lv){var a=ri(1,9),b=ri(1,9),k=ri(2,8);while(b===a)b=ri(1,9);return F(a+'：'+b+' ＝ '+(a*k)+'：□',[b*k])}],
+ b:[function(lv){var a=ri(1,4),b=ri(1,4);while(a===b||gcd(a,b)!==1)b=ri(1,5);var k=ri(5,30)*10/(1);var T=(a+b)*ri(10,60);return W(T+'円を 兄と 弟で '+a+'：'+b+'に 分けます。兄は 何円 ですか。',T+'×'+FQ(a,a+b)+'＝'+(T*a/(a+b)),T*a/(a+b),'円')}]};
+SP['6-12']={p:['実際の 長さ ＝ 地図上の 長さ × 縮尺の 分母','2倍の 拡大図は、辺の 長さが 2倍、角の 大きさは 同じ。'],
+ a:[function(lv){var k=pick([2,3,4]),a=ri(2,9);return F(k+'倍の 拡大図では、'+a+'cmの 辺は □cm',[a*k])},function(lv){var a=ri(2,9)*2;return F(FQ(1,2)+'の 縮図では、'+a+'cmの 辺は □cm',[a/2])},function(lv){return F('拡大図や 縮図では、対応する 角の 大きさは □',['等しい'])}],
+ b:[function(lv){var s=pick([1000,5000,10000,25000]),l=ri(2,8);var m=s*l/100;return W('縮尺 '+FQ(1,s)+'の 地図で '+l+'cmの 長さは、実際には 何m ですか。',l+'×'+s+'＝'+(l*s)+'（cm）',fm(m),'m')}]};
+SP['6-14']={p:['y＝決まった数×x の とき、yは xに 比例する。','x×y＝決まった数 の とき、yは xに 反比例する。'],
+ a:[function(lv){var k=ri(2,9),x=[1,2,3,4,5],h=ri(1,3);return F('yは xに 比例します。<br>'+tbl([['x'].concat(x),['y'].concat(x.map(function(v,i){return i===h||i===h+1?'□':v*k}))]),[(h+1)*k,(h+2)*k])},
+    function(lv){var k=pick([12,24,36]),x=[1,2,3,4,6],h=ri(1,3);return F('yは xに 反比例します。<br>'+tbl([['x'].concat(x),['y'].concat(x.map(function(v,i){return i===h?'□':k/v}))]),[k/x[h]])},
+    function(lv){var p=pick([['1こ 80円の パンの こ数と 代金',0],['面積 24cm²の 長方形の たてと 横',1],['時速40kmで 走る 時間と 道のり',0],['12kmを 進む 速さと かかる 時間',1]]);return X(p[0]+'は？',['比例','反比例'],p[1])}]};
+})();
+
+
+/* 6年⑬ およその面積と体積（学習帳用） */
+SP['6-13']={a:[
+ function(lv){var k=pick(['circle','tri','para','trap']),nm={circle:['池','円'],tri:['畑','三角形'],para:['広場','平行四辺形'],trap:['田んぼ','台形']}[k];var d,fig,ans,s;
+  if(k==='circle'){d={r:pick([3,4,5,6,10])};fig=circFig(d.r,'m','r');ans=fm(d.r*d.r*3.14);s=d.r+'×'+d.r+'×3.14'}
+  else if(k==='tri'){d={b:ri(4,12)*2,h:ri(5,15),p:.4};fig=areaShape('tri',d,'m');ans=d.b*d.h/2;s=d.b+'×'+d.h+'÷2'}
+  else if(k==='para'){d={b:ri(8,20),h:ri(5,15)};fig=areaShape('para',d,'m');ans=d.b*d.h;s=d.b+'×'+d.h}
+  else{d={a:ri(3,8)*2,b:ri(9,15)*2,h:ri(4,10)};fig=areaShape('trap',d,'m');ans=(d.a+d.b)*d.h/2;s='('+d.a+'＋'+d.b+')×'+d.h+'÷2'}
+  return W(nm[0]+'を およそ '+nm[1]+'と みます。およその 面積は 約何m²ですか。',s,ans,'m²',fig)},
+ function(lv){var k=pick(['box','cyl']);if(k==='box'){var l=ri(12,20),w=ri(8,12),h=ri(4,7);return W('お弁当箱を およそ 直方体と みます。およその 体積は 約何cm³ですか。',w+'×'+l+'×'+h,l*w*h,'cm³',box3d(l,w,h,'cm'))}
+  var r=pick([3,4]),hh=ri(10,13);return W('ジュースの かんを およそ 円柱と みます。およその 体積は 約何cm³ですか。',r+'×'+r+'×3.14×'+hh,fm(r*r*3.14*hh),'cm³',cylFig(r,hh,'cm',1))},
+ function(lv){var w=ri(4,6),h=ri(3,5),cw=ri(1,w-2),ch=ri(1,h-2),c=[];for(var i=0;i<w;i++)for(var j=0;j<h;j++)if(!(i<cw&&j<ch))c.push([i,j]);return G(cells([{x:0,c:c,f:'#9fd3ff'}],22),'方眼の 1目もりは 1cmです。色の 部分の 面積は 何cm²ですか。',w*h-cw*ch,'cm²')}]};
+
+const U=[
+[1,0,'かずや かたちで たのしく','','A',[]],[1,1,'10までの かず','','A',['1-0']],[1,2,'なんばんめ','','A',['1-1']],[1,3,'いくつと いくつ','','A',['1-1']],
+[1,4,'あわせて いくつ ふえると いくつ','','A',['1-3']],[1,5,'のこりは いくつ ちがいは いくつ','','A',['1-3']],[1,6,'かずを せいりしよう','','D',['1-1']],
+[1,7,'10より おおきい かず','','A',['1-1']],[1,8,'なんじ なんじはん','','C',[]],[1,9,'どちらが ながい','','C',[]],[1,10,'ふえたり へったり','','A',['1-4','1-5']],
+[1,11,'たしざん','','A',['1-4','1-7']],[1,12,'かたちあそび','','B',['1-0']],[1,13,'ひきざん','','A',['1-5','1-7']],[1,14,'どちらが おおい どちらが ひろい','','C',['1-9']],
+[1,15,'20より 大きい かず','','A',['1-7']],[1,16,'たしざんと ひきざん','','A',['1-11','1-13']],[1,17,'なんじ なんぷん','','C',['1-8']],
+[1,18,'ずを つかって かんがえよう','','A',['1-16']],[1,19,'かたちづくり','','B',['1-12']],[1,20,'おなじ かずずつ わけよう','','A',['1-3']],
+[2,1,'ひょうと グラフ','わかりやすく あらわそう','D',['1-6']],[2,2,'たし算','たし算の しかたを くふうしよう','A',['1-16','1-15']],[2,3,'ひき算','ひき算の しかたを くふうしよう','A',['1-16','1-15']],
+[2,4,'長さの 単位','長さを はかろう','C',['1-9']],[2,5,'時こくと 時間','時計を 生活に つかおう','C',['1-17']],[2,6,'1000までの 数','100より 大きい 数を あらわそう','A',['1-15']],
+[2,7,'たし算と ひき算の 筆算','筆算の しかたを さらに くふうしよう','A',['2-2','2-3','2-6']],[2,8,'水の かさ','水の かさを はかろう','C',['1-14']],[2,9,'三角形と 四角形','形を しらべよう','B',['1-19']],
+[2,10,'かけ算(1)','新しい 計算の しかたを 考えよう','A',['1-20','2-2']],[2,11,'かけ算(2)','新しい 九九の つくり方を 考えよう','A',['2-10']],[2,12,'九九の ひょう','かけ算の きまりを 見つけよう','A',['2-11']],
+[2,13,'長い 長さ','長い 長さを はかろう','C',['2-4']],[2,14,'10000までの 数','1000より 大きい 数を あらわそう','A',['2-6']],[2,15,'もんだいの 考え方','図に あらわして 考えよう','A',['2-7','1-18']],
+[2,16,'はこの 形','はこの 形を しらべよう','B',['1-12','2-9']],[2,17,'分数','分けた 大きさの あらわし方を 考えよう','A',['1-20']],
+[3,1,'かけ算','かけ算のきまりを見つけよう','A',['2-12']],[3,2,'わり算','新しい計算のしかたを考えよう','A',['3-1','1-20']],[3,3,'時間の計算と短い時間','時こくや時間のもとめ方を考えよう','C',['2-5']],
+[3,4,'たし算とひき算','筆算のしかたを考えよう','A',['2-7','2-14']],[3,5,'ぼうグラフ','調べたことをグラフや表に整理しよう','D',['2-1']],[3,6,'あまりのあるわり算','あまりのあるわり算のしかたを考えよう','A',['3-2']],
+[3,7,'大きい数','10000より大きい数を表そう','A',['2-14']],[3,8,'長さ','長い長さを表そう','C',['2-13']],[3,9,'円と球','まるい形を調べよう','B',['2-9']],
+[3,10,'かけ算の筆算(1)','かけ算のしかたをくふうしよう','A',['3-1','3-7']],[3,11,'小数','1より小さい数を表そう','A',['2-8','2-14']],[3,12,'重さ','ものの重さをはかろう','C',['2-8','3-8']],
+[3,13,'分数','分数の表し方を調べよう','A',['2-17','3-11']],[3,14,'□を使った式','□を使った式で表そう','A',['2-15']],[3,15,'倍の見方','倍の計算を考えよう','A',['3-2']],
+[3,16,'三角形と角','三角形と角を調べよう','B',['2-9','3-9']],[3,17,'かけ算の筆算(2)','かけ算の筆算のしかたをさらに考えよう','A',['3-10']],[3,18,'そろばん','そろばんで計算しよう','A',['3-4']],
+[4,1,'大きい数','一億より大きい数を表そう','A',['3-7']],[4,2,'わり算(1)','わり算のしかたをくふうしよう','A',['3-6']],[4,3,'折れ線グラフと表','グラフや表に表そう','D',['3-5']],
+[4,4,'角と角度','角の大きさをはかろう','B',['3-16']],[4,5,'およその数','およその数で表そう','A',['4-1']],[4,6,'小数','小数のしくみを考えよう','A',['3-11']],
+[4,7,'わり算(2)','わり算の筆算のしかたをさらに考えよう','A',['4-2']],[4,8,'倍の見方','倍で大きさをくらべよう','C',['3-15']],[4,9,'そろばん','そろばんで計算しよう','A',['3-18','4-6']],
+[4,10,'四角形','いろいろな四角形を調べよう','B',['4-4','2-9']],[4,11,'式と計算','計算のきまりを調べよう','A',['3-14','3-17']],[4,12,'面積','広さを表そう','B',['2-9','3-17','1-14']],
+[4,13,'分数','分数のしくみを考えよう','A',['3-13']],[4,14,'変わり方','どのように変わるか調べよう','C',['4-3']],[4,15,'計算の見積もり','がい数で計算しよう','A',['4-5']],
+[4,16,'小数のかけ算とわり算','小数のかけ算とわり算のしかたを考えよう','A',['4-6','4-7','3-17']],[4,17,'直方体と立方体','いろいろな箱の形を調べよう','B',['2-16','4-10']],
+[5,1,'整数と小数のしくみ','数のしくみを調べよう','A',['4-6']],[5,2,'体積','直方体や立方体のかさを表そう','B',['4-12','4-17','2-8']],[5,3,'2つの量の変わり方','ともなって変わる2つの量の関係を調べよう','C',['4-14']],
+[5,4,'小数のかけ算','小数をかける計算のしかたを考えよう','A',['4-16','5-1']],[5,5,'小数のわり算','小数でわる計算のしかたを考えよう','A',['5-4']],[5,6,'図形の合同と角','ぴったり重なる形と図形の角を調べよう','B',['4-4','4-10']],
+[5,7,'整数の性質','整数の性質を調べよう','A',['3-1','4-2']],[5,8,'分数のたし算とひき算','分数の計算のしかたを考えよう','A',['4-13','5-7']],[5,9,'平均','ならした大きさで表そう','D',['5-5']],
+[5,10,'単位量あたりの大きさ','こみぐあいなどの比べ方を考えよう','C',['5-9']],[5,11,'図形の面積','面積の求め方を考えよう','B',['4-12','4-10']],[5,12,'正多角形と円','円をくわしく調べよう','B',['3-9','5-6','5-4']],
+[5,13,'倍を表す小数','倍の計算を考えよう','C',['4-8','5-5']],[5,14,'分数と小数、整数','分数と小数、整数の関係を調べよう','A',['4-13','5-5']],[5,15,'割合','比べ方を考えよう','C',['5-13','5-10']],
+[5,16,'帯グラフと円グラフ','割合をグラフに表そう','D',['5-15','4-3']],[5,17,'角柱と円柱','柱の形を調べよう','B',['4-17','5-12']],
+[6,1,'対称な図形','ぴったり重なる形を調べよう','B',['5-6'],'p.11～26'],[6,2,'文字と式','文字を使った式に表そう','A',['4-11'],'p.27～34'],
+[6,3,'分数のかけ算とわり算','分数のかけ算とわり算のしかたを考えよう','A',['5-8'],'p.35～42'],[6,4,'分数のかけ算','分数をかける計算のしかたを考えよう','A',['6-3'],'p.43～58'],
+[6,5,'分数のわり算','分数でわる計算のしかたを考えよう','A',['6-4'],'p.59～72'],[6,6,'倍を表す分数','倍の計算を考えよう','C',['5-13','6-5'],'p.74～77'],
+[6,7,'データの調べ方','データの特ちょうを調べよう','D',['5-9','4-3'],'p.79～105'],[6,8,'円の面積','円の面積の求め方を考えよう','B',['5-11','5-12','5-4'],'p.109～120'],
+[6,9,'角柱と円柱の体積','立体の体積の求め方を考えよう','B',['5-2','5-17','6-8'],'p.121～130'],[6,10,'場合の数','ならび方や組み合わせ方を調べよう','D',['2-1'],'p.131～141'],
+[6,11,'比','2つの数で割合を表そう','C',['5-15','6-5'],'p.145～156'],[6,12,'拡大図と縮図','形が同じで大きさのちがう図形を調べよう','B',['6-11','5-6'],'p.157～171'],
+[6,13,'およその面積と体積','およその面積と体積を求めよう','B',['6-8','6-9','5-11','4-12','4-5'],'p.172～174'],[6,14,'比例と反比例','2つの量の変わり方を調べよう','C',['5-3','6-11'],'p.175～195']];
+
+return {SP:SP,U:U.map(function(x){return{id:x[0]+"-"+x[1],g:x[0],n:x[1],name:x[2],pre:x[5]}})};
+})();
+</script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -485,13 +994,17 @@ const TOP={kanji:[{id:'kweak',n:'苦手な漢字',t:1,weak:1},{id:'k6',n:'6年�
  hissan:[{id:'hweak',n:'苦手な筆算',t:2,weak:1},{id:'add2',n:'2けた＋2けた',t:0},{id:'sub2',n:'2けた−2けた',t:0},{id:'mix3',n:'3けたの＋−・かけ算',t:1},{id:'mul22',n:'2けた×2けた',t:2},{id:'div1n',n:'÷1けた（余りなし）',t:2},{id:'div1r',n:'÷1けた（余りあり）',t:2},{id:'div1',n:'÷1けた（混合）',t:2},{id:'div22n',n:'2けた÷2けた（余りなし）',t:2},{id:'div22r',n:'2けた÷2けた（余りあり）',t:2},{id:'div22',n:'2けた÷2けた（混合）',t:2},{id:'div32n',n:'3けた÷2けた（余りなし）',t:2},{id:'div32r',n:'3けた÷2けた（余りあり）',t:2},{id:'div32',n:'3けた÷2けた（混合）',t:2}],
  sansu:[{id:'sweak',n:'苦手な算数',t:1,weak:1},{id:'stime',n:'時刻と時間',t:1},{id:'sunit',n:'長さ・重さ・かさの単位',t:1},{id:'sdec',n:'小数',t:1},{id:'sfrac',n:'分数',t:1},{id:'sword',n:'文章題',t:2},{id:'sfml',n:'公式を覚える',t:1},{id:'sfp',n:'公式から 図形を選ぶ',t:1},{id:'sfr',n:'図と公式で 何が求められる？',t:1},{id:'sfx',n:'図形を見て 式を選ぶ',t:1},{id:'sfb',n:'図形の 式の□を うめる',t:2},{id:'sfmc',n:'公式を使う',t:2},{id:'sc_a',n:'公式：面積',t:1},{id:'sc_c',n:'公式：長さ',t:1},{id:'sc_v',n:'公式：体積',t:1},{id:'sc_s',n:'公式：速さ',t:2},{id:'sc_r',n:'公式：割合',t:2},{id:'sc_m',n:'公式：平均',t:1},{id:'smix',n:'いろいろまぜて',t:2}]};
 const KN={kanji:'漢字',anzan:'暗算',masu:'マス計算',hissan:'筆算',sansu:'算数'};
+const CIRC=Array.from('⓪①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳');
+const TU={};TANGEN.U.forEach(u=>TU[u.id]=u);
+const tuName=id=>{const u=TU[id];return u?`${u.g}年${CIRC[u.n]} ${u.name}`:id};
+TOP.tangen=TANGEN.U.map(u=>({id:u.id,n:tuName(u.id),t:u.g<=2?0:u.g<=4?1:2}));KN.tangen='単元';
 const topic=(k,id)=>(TOP[k]||[]).find(x=>x.id===id);
-const DEFHW={am:[{k:'anzan',id:'amushi'},{k:'kanji',id:'k6'}],pm:[{k:'hissan',id:'add2'},{k:'hissan',id:'div22'},{k:'kanji',id:'k6'}]};
-const SETS=[['am','朝の宿題'],['pm','夜の宿題']];
+const DEFHW={am:[{k:'anzan',id:'amushi'},{k:'kanji',id:'k6'}],pm:[{k:'hissan',id:'add2'},{k:'hissan',id:'div22'},{k:'kanji',id:'k6'}],tg:[]};
+const SETS=[['am','朝の宿題'],['pm','夜の宿題'],['tg','単元の宿題']];
 function migrate(){const c=o=>JSON.parse(JSON.stringify(o));if(Array.isArray(S.hwset))S.hwset={am:c(DEFHW.am),pm:S.hwset};if(!S.hwset||typeof S.hwset!=='object')S.hwset=c(DEFHW);
- for(const k of ['am','pm'])if(!Array.isArray(S.hwset[k]))S.hwset[k]=c(DEFHW[k]);
+ for(const k of ['am','pm','tg'])if(!Array.isArray(S.hwset[k]))S.hwset[k]=c(DEFHW[k]);
  if(JSON.stringify(S.hwset.am)==='[{"k":"anzan","id":"amix"},{"k":"masu","id":"mx"}]')S.hwset.am=c(DEFHW.am);
- if(!S.hw||!Array.isArray(S.hw.am))S.hw={d:(S.hw&&S.hw.d)||'',am:[],pm:[],got:{}};if(!Array.isArray(S.hw.pm))S.hw.pm=[];if(typeof S.hw.got!=='object'||!S.hw.got)S.hw.got={}}
+ if(!S.hw||!Array.isArray(S.hw.am))S.hw={d:(S.hw&&S.hw.d)||'',am:[],pm:[],got:{}};if(!Array.isArray(S.hw.pm))S.hw.pm=[];if(!Array.isArray(S.hw.tg))S.hw.tg=[];if(typeof S.hw.got!=='object'||!S.hw.got)S.hw.got={}}
 
 const TRAINS=[{id:'romen',n:'路面電車',p:0},{id:'tsukin',n:'通勤電車',p:8},{id:'tokkyu',n:'特急',p:15},{id:'shindai',n:'寝台特急',p:20},{id:'sl',n:'SL（蒸気機関車）',p:25},{id:'shin',n:'新幹線',p:30},{id:'linear',n:'リニア',p:40}];
 const DECO=[{id:'log',n:'止まり木',p:5},{id:'leaf',n:'落ち葉',p:4},{id:'moss',n:'こけ',p:6},{id:'stump',n:'切り株',p:8}];
@@ -524,7 +1037,7 @@ const STG=()=>CRE[cre()].st,AD=()=>STG().length-1,ADAT=()=>STG()[AD()].at,LIFE=(
 
 /* ---------- 保存 ---------- */
 const KEY='kabuto-study-v1';
-const DEF={coins:0,food:2,feeds:0,name:'カブ太',deco:{},owned:{romen:1},train:'romen',login:'',hw:{d:'',am:[],pm:[],got:{}},hwset:null,raised:0,maxSize:0,solved:0,yen:[1,3,5],allow:0,paid:0,lastFeed:'',fed:'',farewell:0,days:{},weak:{kanji:{},sansu:{},anzan:{},hissan:{}},weakCleared:0,badges:{},perf:{},best:0,sp:'kabuto',cre:'kabuto',spDone:{},spMax:{},eggs:{},ease:{few:0,noTime:0,calm:0,preview:0,brk:0},shopLock:0,lastBk:'',bkHide:''};
+const DEF={coins:0,food:2,feeds:0,name:'カブ太',deco:{},owned:{romen:1},train:'romen',login:'',hw:{d:'',am:[],pm:[],got:{}},hwset:null,raised:0,maxSize:0,solved:0,yen:[1,3,5],allow:0,paid:0,lastFeed:'',fed:'',farewell:0,days:{},weak:{kanji:{},sansu:{},anzan:{},hissan:{}},weakCleared:0,badges:{},perf:{},best:0,sp:'kabuto',cre:'kabuto',spDone:{},spMax:{},eggs:{},ease:{few:0,noTime:0,calm:0,preview:0,brk:0},shopLock:0,lastBk:'',bkHide:'',tg:{}};
 let S;
 try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 S.yen=Array.isArray(S.yen)&&S.yen.length===3?S.yen:[1,3,5];migrate();S.deco=S.deco||{};S.owned=S.owned||{romen:1};
@@ -535,7 +1048,7 @@ let hello='';
 let view0=null;
 const loadTs=S.ts||0;
 const PARENT=()=>{try{return localStorage.getItem('kabuto-role')==='parent'}catch(e){return false}};
-function dailyInit(){if(!S.hw||S.hw.d!==today())S.hw={d:today(),am:[],pm:[],got:{}};
+function dailyInit(){if(!S.hw||S.hw.d!==today())S.hw={d:today(),am:[],pm:[],tg:[],got:{}};
  if(S.login!==today()&&!PARENT()){S.login=today();S.coins+=1;hello='ログインボーナス！ コインを1枚 もらったよ'}}
 dailyInit();
 save();
@@ -549,7 +1062,7 @@ const GN=['ぐったり','元気がない','少し元気がない','元気いっ
 const GT=[['ぐったり…。お世話してほしいな','うごく元気が ないよ…'],['元気が出ないよ…','さみしいな。お世話してくれる？'],['ちょっと元気がないかも','お世話してくれると うれしいな']];
 const talk=s=>{const g=genki();return g<3&&!S.farewell?pick(GT[g]):pick(CRE[cre()].talk[s]||['…'])};
 function fixState(){if(S.earned===undefined)S.earned=(S.allow||0)+(S.paid||0);S.allow=allowNow();if(!S.days||typeof S.days!=='object')S.days={};
- for(const k of ['weak','badges','perf','spDone'])if(!S[k]||typeof S[k]!=='object')S[k]={};
+ for(const k of ['weak','badges','perf','spDone','tg'])if(!S[k]||typeof S[k]!=='object')S[k]={};
  for(const k of ['kanji','sansu','anzan','hissan'])if(!S.weak[k]||typeof S.weak[k]!=='object')S.weak[k]={};
  if(!CRE[S.cre])S.cre=(SP.find(x=>x.id===S.sp)||{}).cre||'kabuto';if(!SP.some(x=>x.id===S.sp&&x.cre===S.cre))S.sp=SP.find(x=>x.cre===S.cre).id;if(!S.spMax||typeof S.spMax!=='object')S.spMax={};if(!S.eggs||typeof S.eggs!=='object')S.eggs={};if(!S.ease||typeof S.ease!=='object')S.ease={};S.eggs[S.sp]=1;for(const k in S.spDone)S.eggs[k]=1;if(S.raised>0&&!Object.keys(S.spDone).length)S.spDone.kabuto=S.raised;if(!S.lastFeed)S.lastFeed=today();if(S.feeds>=END())S.farewell=1}
 fixState();
@@ -830,7 +1343,14 @@ function study(){const unit={kanji:t=>`1問 ${K[t]}枚`,sansu:t=>`1問 ${K[t]}�
  const btn=(k,tp)=>{const wc=tp.weak?wkCount(k):0;return `<button data-s="${k}" data-l="${tp.id}" class="${tp.weak?'rev':''}" ${tp.weak&&!wc?'disabled':''}><span>${tp.weak?'🔁 ':''}${tp.n}${tp.weak?`（${wc}問）`:''}<small>${tp.weak?(wc?'まちがえた問題が たまっているよ。2回つづけて 正解すると 消えるよ':'まだ ないよ'):TN[tp.t]}</small></span><span class="pill" style="flex-direction:column;align-items:flex-end;gap:0"><span class="pill"><span class="cn"></span>${unit[k](tp.t)}</span><small>1問 ${S.yen[tp.t]}円</small></span></button>`};
  const c=(k,d)=>`<section class="card"><h2>${KN[k]}</h2><p class="muted">${d}</p><div class="lv">${TOP[k].map(tp=>btn(k,tp)).join('')}</div></section>`;
  return `${SETS.map(([set,title])=>{const L=hwList(set);return L.length?`<section class="card" style="margin-bottom:16px"><h2>${title}</h2><div class="lv">${L.map(x=>x.ok?`<div class="muted" style="padding:8px 14px">✓ ${KN[x.k]}：${x.tp.n}（できた）</div>`:btn(x.k,x.tp).replace('<span>',`<span>${KN[x.k]}：`)).join('')}</div></section>`:''}).join('')}
- <div class="study">${c('anzan','筆算を使わずに 頭で計算。10問。余りがないときは 余りのマスは空のままでOK')}${c('kanji','読みと書きの4たく10問。まちがえた問題は 最後に もう一回出るよ')}${c('hissan','5問。割り算は 余りも入れよう（余りがないときは 空のままでOK）')}${c('masu','5×5の25マス。タイムも計るよ')}${c('sansu','4たく10問。時刻・単位・小数・分数・文章題・公式')}</div>`}
+ ${tgCard()}<div class="study">${c('anzan','筆算を使わずに 頭で計算。10問。余りがないときは 余りのマスは空のままでOK')}${c('kanji','読みと書きの4たく10問。まちがえた問題は 最後に もう一回出るよ')}${c('hissan','5問。割り算は 余りも入れよう（余りがないときは 空のままでOK）')}${c('masu','5×5の25マス。タイムも計るよ')}${c('sansu','4たく10問。時刻・単位・小数・分数・文章題・公式')}</div>`}
+let tgG=0;
+const tgRate=id=>{const r=S.tg&&S.tg[id];return r&&r.n?Math.round(r.f/r.n*100):null};
+function tgCard(){const g=tgG||(S.tgLast&&TU[S.tgLast]?TU[S.tgLast].g:4);
+ const L=TANGEN.U.filter(u=>u.g===g);
+ return `<section class="card" style="margin-bottom:16px"><h2>算数の単元</h2><p class="muted">学校の 算数の 単元ごとの 問題。10問（4たく か 数字を入れる）。むずかしかったら 前の 単元に もどれるよ</p>
+ <div class="tabs2">${[1,2,3,4,5,6].map(x=>`<button data-tgg="${x}" aria-pressed="${x===g}">${x}年</button>`).join('')}</div>
+ <div class="lv">${L.map(u=>{const tp=topic('tangen',u.id),rt=tgRate(u.id);return `<button data-s="tangen" data-l="${u.id}"><span>${CIRC[u.n]} ${esc(u.name)}<small>${rt===null?'まだ やっていない':`正答率 ${rt}%・${S.tg[u.id].c}回`}</small></span><span class="pill" style="flex-direction:column;align-items:flex-end;gap:0"><span class="pill"><span class="cn"></span>1問 ${K[tp.t]}枚</span><small>1問 ${S.yen[tp.t]}円</small></span></button>`}).join('')}</div></section>`}
 function shop(){const tabs=[['care','お世話'],['egg','生きもの'],['deco','かざり'],['train','電車']];let items='';
  if(shopLocked())return `<h2>${esc(S.name)}のお店</h2><section class="card center"><div style="font-size:48px">🏪💤</div><h2>宿題が 終わったら お店が 開くよ</h2>${SETS.map(([set,title])=>{const L=hwList(set);return L.length?`<h3 style="margin-top:12px">${title}</h3><ul class="hw" style="text-align:left">${L.map(x=>`<li><span>${KN[x.k]}：${x.tp.n}</span>${x.ok?'<span class="done">できた！</span>':`<button class="btn" style="min-height:40px;padding:4px 14px" data-s="${x.k}" data-l="${x.id}">やる</button>`}</li>`).join('')}</ul>`:''}).join('')}</section>`;
  if(shopTab==='care')items=CARE.map(it=>`<div class="item"><svg viewBox="0 0 220 80"><rect x="80" y="20" width="60" height="44" rx="8" fill="#e9c46a"/><rect x="80" y="14" width="60" height="12" rx="4" fill="#c98d00"/><text x="110" y="52" text-anchor="middle" font-size="20" font-weight="900" fill="#3a2a00">×${it.q}</text></svg><b>${it.n}</b><span class="muted">${it.d}</span><button class="btn" data-buy="care:${it.id}" ${S.coins<it.p?'disabled':''}><span class="pill"><span class="cn"></span>${it.p}枚で買う</span></button></div>`).join('');
@@ -852,7 +1372,7 @@ function zukan0(){const ownN=TRAINS.filter(t=>S.owned[t.id]).length;
  <section class="card" style="margin-top:18px"><h2>記録</h2><div class="stats"><div>育てた生きもの<b>${S.raised}匹</b></div><div>一番大きい<b>${S.maxSize?S.maxSize+'mm':'—'}</b></div><div>正解した問題<b>${S.solved}問</b></div></div>${calendar()}
  ${parentArea()}</section>`}
 let calM=0,calSel='';
-const KC={kanji:'#e05a47',anzan:'#3a7bd5',hissan:'#2e8b47',masu:'#8e5cc8',sansu:'#e08a1e'};
+const KC={kanji:'#e05a47',anzan:'#3a7bd5',hissan:'#2e8b47',masu:'#8e5cc8',sansu:'#e08a1e',tangen:'#d4448a'};
 const dkey=dt=>dt.getFullYear()+'-'+(dt.getMonth()+1)+'-'+dt.getDate();
 function streak(){const d=new Date();if(!S.days[dkey(d)])d.setDate(d.getDate()-1);let n=0;while(S.days[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n}
 function calendar(){const now=new Date(),b=new Date(now.getFullYear(),now.getMonth()+calM,1),y=b.getFullYear(),m=b.getMonth(),last=new Date(y,m+1,0).getDate();
@@ -875,7 +1395,7 @@ function parentArea(){const I=(id,ph)=>`<input type="password" inputmode="numeri
  const h='<h2 style="margin-top:22px" id="parent">おうちの人へ</h2>';
  if(!S.pin)return h+`<p class="muted">おこづかいの金額やデータのリセットは、パスワードで守られます。まず4〜8けたの数字でパスワードを決めてください。</p><div class="row">${I('pin1','パスワード')}${I('pin2','もう一度')}<button class="btn" data-a="setpin">決める</button></div><p class="muted" id="pmsg"></p>`;
  if(!unlocked)return h+`<p class="muted">設定を開くには パスワードを入れてください。</p><div class="row">${I('pinIn','パスワード')}<button class="btn" data-a="unlock">ひらく</button></div><p class="muted" id="pmsg"></p>`;
- return h+`<div class="row"><button class="btn alt" data-a="lock">ロックする</button><span class="muted">ほかのタブに移ると自動でロックされます</span></div><details open><summary>おこづかいの設定</summary><p class="muted">1問正解（初めの1回で正解したもの。マス計算は5マスで1問）あたりの金額です。0円にすると、その難易度ではおこづかいが出ません。</p><p class="muted">${[0,1,2].map(t=>`<b>${TN[t]}</b>：${Object.keys(TOP).flatMap(k=>TOP[k].filter(x=>x.t===t).map(x=>x.n)).join('、')}`).join('<br>')}</p>
+ return h+`<div class="row"><button class="btn alt" data-a="lock">ロックする</button><span class="muted">ほかのタブに移ると自動でロックされます</span></div><details open><summary>おこづかいの設定</summary><p class="muted">1問正解（初めの1回で正解したもの。マス計算は5マスで1問）あたりの金額です。0円にすると、その難易度ではおこづかいが出ません。</p><p class="muted">${[0,1,2].map(t=>`<b>${TN[t]}</b>：${Object.keys(TOP).filter(k=>k!=='tangen').flatMap(k=>TOP[k].filter(x=>x.t===t).map(x=>x.n)).join('、')}`).join('<br>')}<br><b>算数の単元</b>：1・2年は簡単、3・4年はふつう、5・6年は難しい</p>
  <div class="stats">${[0,1,2].map(l=>`<label>${TN[l]}<br><input type="number" min="0" max="1000" inputmode="numeric" data-yen="${l}" value="${S.yen[l]}" style="width:6em;font:inherit;font-size:20px;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)"> 円</label>`).join('')}</div>
  <div class="stats"><div>まだわたしていない<b>${S.allow}円</b></div><div>これまでにわたした<b>${S.paid}円</b></div></div>
  <div class="row" style="margin-top:10px"><button class="btn gold" data-a="pay" ${S.allow<1?'disabled':''}>${payArm?'本当にわたした？もう一度おす':S.allow+'円をわたした'}</button></div></details>
@@ -887,7 +1407,7 @@ function parentArea(){const I=(id,ph)=>`<input type="password" inputmode="numeri
  <p class="muted">「次はこれ！」ボタン、途中で「おわる」を押しても それまでの分がもらえること、まちがえたときの「おしい！」は、いつも 使えます。</p></details>
  ${printArea()}
  <details open><summary>お店のルール</summary><label class="row" style="gap:10px;min-height:44px"><input type="checkbox" id="shopLock" ${S.shopLock?'checked':''} style="width:24px;height:24px"> 宿題が 全部 終わるまで お店を 使えないようにする</label><p class="muted">オンにすると、その日の朝と夜の宿題が 全部終わるまで お店では 買い物ができません。</p></details>
- <details open><summary>毎日のしゅくだい</summary><p class="muted">朝と夜で、それぞれ4つまで選べます。変えると、その日のその欄は「まだ」にもどります。</p>${SETS.map(([set,title])=>`<h3 style="margin-top:12px">${title}</h3><div class="lv">${[0,1,2,3].map(i=>{const cur=S.hwset[set][i];return `<select data-hw="${set}:${i}" aria-label="${title}${i+1}" style="font:inherit;font-size:17px;min-height:44px;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%"><option value="">なし</option>${Object.keys(TOP).map(k=>`<optgroup label="${KN[k]}">${TOP[k].filter(x=>!x.weak).map(x=>`<option value="${k}:${x.id}" ${cur&&cur.k===k&&cur.id===x.id?'selected':''}>${KN[k]}：${x.n}</option>`).join('')}</optgroup>`).join('')}</select>`}).join('')}</div>`).join('')}</details>
+ <details open><summary>毎日のしゅくだい</summary><p class="muted">朝・夜・単元の宿題で、それぞれ4つまで選べます。「単元の宿題」には 算数の単元（1〜6年）を入れられます。変えると、その日のその欄は「まだ」にもどります。</p>${SETS.map(([set,title])=>`<h3 style="margin-top:12px">${title}</h3><div class="lv">${[0,1,2,3].map(i=>{const cur=S.hwset[set][i],sel=(k,x)=>cur&&cur.k===k&&cur.id===x.id?'selected':'';return `<select data-hw="${set}:${i}" aria-label="${title}${i+1}" style="font:inherit;font-size:17px;min-height:44px;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%"><option value="">なし</option>${set==='tg'?[1,2,3,4,5,6].map(g=>`<optgroup label="${g}年">${TOP.tangen.filter(x=>TU[x.id].g===g).map(x=>`<option value="tangen:${x.id}" ${sel('tangen',x)}>${x.n}</option>`).join('')}</optgroup>`).join(''):Object.keys(TOP).filter(k=>k!=='tangen').map(k=>`<optgroup label="${KN[k]}">${TOP[k].filter(x=>!x.weak).map(x=>`<option value="${k}:${x.id}" ${sel(k,x)}>${KN[k]}：${x.n}</option>`).join('')}</optgroup>`).join('')}</select>`}).join('')}</div>`).join('')}</details>
  ${syncArea()}
  <details><summary>データの引っこし・リセット</summary><p class="muted">データはこの端末のブラウザに保存されます。別の端末に移すときは、下のコードをコピーして、移した先の「読みこむ」に貼りつけてください。</p>
  <textarea id="bk" aria-label="バックアップコード">${esc(btoa(unescape(encodeURIComponent(JSON.stringify(S)))))}</textarea>
@@ -951,7 +1471,7 @@ function printSheet(kind,id,n,withAns){const tp=topic(kind,id);if(!tp)return;con
  const out=`<div class="pp">${head('')}${body}</div>`+(withAns?`<div class="pp">${head('（答え）')}${kind==='masu'?ans:`<div class="pans">${ans}</div>`}</div>`:'');
  $('#print').innerHTML=out;setTimeout(()=>{try{window.print()}catch(e){toast('この画面では 印刷できません。GitHub版で 試してください')}},100)}
 function printArea(){return `<details><summary>プリントを作る（A4）</summary><p class="muted">選んだ単元の問題を A4 の紙に 印刷できます。答えのページも つけられます。マス計算は 100マス（10×10）になります。</p>
- <select id="prTopic" aria-label="単元" style="font:inherit;font-size:17px;min-height:44px;padding:6px;border-radius:10px;border:2px solid var(--line);width:100%">${Object.keys(TOP).map(k=>`<optgroup label="${KN[k]}">${TOP[k].map(x=>`<option value="${k}:${x.id}">${KN[k]}：${x.n}${x.weak?`（${wkCount(k)}問）`:''}</option>`).join('')}</optgroup>`).join('')}</select>
+ <select id="prTopic" aria-label="単元" style="font:inherit;font-size:17px;min-height:44px;padding:6px;border-radius:10px;border:2px solid var(--line);width:100%">${Object.keys(TOP).filter(k=>k!=='tangen').map(k=>`<optgroup label="${KN[k]}">${TOP[k].map(x=>`<option value="${k}:${x.id}">${KN[k]}：${x.n}${x.weak?`（${wkCount(k)}問）`:''}</option>`).join('')}</optgroup>`).join('')}</select>
  <div class="row" style="margin-top:8px"><label>問題数 <select id="prN" style="font:inherit;min-height:44px;padding:4px 8px;border-radius:10px;border:2px solid var(--line)"><option>10</option><option selected>20</option><option>30</option></select></label>
  <label class="row" style="gap:6px"><input type="checkbox" id="prAns" checked style="width:22px;height:22px"> 答えのページも つける</label></div>
  <div class="row" style="margin-top:8px"><button class="btn" data-a="print">🖨️ 印刷する</button></div>
@@ -959,6 +1479,7 @@ function printArea(){return `<details><summary>プリントを作る（A4）</su
 function startQ(kind,id,ok){const tp=topic(kind,id);if(!tp)return;if(S.ease.preview&&!ok)return previewQ(kind,id,tp);if(!studyStart||Date.now()-lastEnd>20*60000)studyStart=Date.now();const NQ=S.ease.few?5:10,NH=S.ease.few?3:5;if(tp.weak&&!wkCount(kind)){toast('まだ 苦手な問題は ないよ');return}$('#tabs').hidden=true;scrollTo(0,0);const t=tp.t,base={kind,topic:id,name:tp.n,t,i:0,ok:0,earn:0};
  if(kind==='kanji')Q={...base,items:(tp.weak?weakItems('kanji',NQ):shuf(KB[id]).slice(0,NQ)).map(q=>({...q}))};
  if(kind==='sansu')Q={...base,items:tp.weak?weakItems('sansu',NQ).map(q=>prepF({...q})):Array.from({length:NQ},()=>genS(id))};
+ if(kind==='tangen'){S.tgLast=id;Q={...base,items:genT(id,NQ)}}
  if(kind==='masu'){const op={ma:'+',ms:'−',mx:'×'}[id];const n9=[1,2,3,4,5,6,7,8,9],n8=[2,3,4,5,6,7,8,9];
   const rs=shuf(op==='−'?[10,11,12,13,14,15,16,17,18]:op==='×'?n8:n9).slice(0,S.ease.few?3:5),cs=shuf(op==='×'?n8:n9).slice(0,5);Q={...base,op,rs,cs,N:(S.ease.few?3:5)*5,v:Array((S.ease.few?3:5)*5).fill(''),sel:0,done:false,t0:Date.now()}}
  if(kind==='hissan')Q={...base,items:tp.weak?weakItems('hissan',NH).map(d=>prepH({...d},d.id)):Array.from({length:NH},()=>prepH(genH(id),id))};
@@ -1132,7 +1653,43 @@ function wkText(kind,d){if(kind==='kanji')return d.s.replace(/\[(.+?)\]/,'「$1�
  if(d.mushi!==undefined){const v=d.vals.map((x,j)=>j===d.mushi?'□':x);return `${v[0]}÷${v[1]}=${v[2]}${v.length>3?' 余り'+v[3]:''}（□=${d.ans}）`}
  return `${d.a} ${d.t} ${d.b} = ${d.ans}${d.rem?' 余り'+d.rem:''}`}
 
-function drawQ(){const v=$('#view');
+/* ---- 算数の単元 ---- */
+const TNUM=/^\d+(\.\d+)?$/;
+function genT(id,n){const sp=TANGEN.SP[id];if(!sp)return[];const gens=[...sp.a,...(sp.b||[])],out=[],seen=new Set();let t=0;
+ while(out.length<n&&t<n*20){t++;const gn=gens[(out.length+t)%gens.length];let it;try{it=gn(out.length<n/2?0:1)}catch(e){continue}const key=it.q+'|'+it.a;if(seen.has(key))continue;seen.add(key);out.push(prepT(it,gens))}
+ return out}
+function tDis(a,gens,q0){const out=new Set();if(a==='＞'||a==='＜')return[a==='＞'?'＜':'＞'];
+ const parts=a.split(/(<[^>]+>)/),slots=[];parts.forEach((p,i)=>{if(i%2===0){const re=/\d+(\.\d+)?/g;let m;while((m=re.exec(p)))slots.push([i,m.index,m[0]])}});
+ if(slots.length){for(let k=0;k<60&&out.size<3;k++){const[pi,at,num]=pick(slots),dec=num.includes('.')?num.split('.')[1].length:0,v=+num;
+   const cand=dec?[v+Math.pow(10,-dec),v-Math.pow(10,-dec),v*10,v/10,v+1]:[v+1,v-1,v+2,v-2,v+10,v-10,v*10,Math.round(v/10)];let w=pick(cand);if(!(w>=0))continue;w=dec?+w.toFixed(Math.min(4,dec+1)):Math.round(w);const ws=String(w);if(ws===num)continue;
+   const P=parts.slice();P[pi]=P[pi].slice(0,at)+ws+P[pi].slice(at+num.length);const x=P.join('');if(x!==a&&!/>0<\/i><\/span>$/.test(x))out.add(x)}
+  return[...out].slice(0,3)}
+ for(let k=0;k<40&&out.size<3;k++){const gn=pick(gens);let it;try{it=gn(1)}catch(e){continue}const x=it.t==='x'?null:(Array.isArray(it.a)?it.a.join('、'):it.a);if(x&&x!==a&&!/\d/.test(x))out.add(x)}
+ for(const x of shuf(['等しい','ちがう','同じ','平行','垂直','直角','2倍']))if(out.size<3&&x!==a)out.add(x);return[...out].slice(0,3)}
+function prepT(it,gens){const q={kind:'t',src:it,re:0,st:'',f:0,cs:null};const ans=it.t==='f'?it.a:it.t==='x'?null:[it.a];
+ if(ans&&ans.every(a=>TNUM.test(a))){q.mode='n';q.ans=ans;q.in=ans.map(()=>'')}
+ else{q.mode='c';if(it.t==='x'){q.o=shuf(it.o);q.a=it.o[it.a]}else{q.a=ans.join('、');q.u=it.u||'';q.o=shuf([q.a,...tDis(q.a,gens)])}}
+ return q}
+const TDIR={c:'計算しよう',f:'□に あてはまる 数を 入れよう',g:'図を見て 答えよう',w:'答えを 入れよう',x:'正しいものを えらぼう'};
+function drawT(v){const it=Q.items[Q.i],s=it.src,st=it.st||'',fig=s.fig?`<div class="fig">${s.fig}</div>`:'';let body,dir;
+ if(it.mode==='n'){dir=TDIR[s.t];const bx=k=>`<button data-tb="${k}" class="tbx ${it.f===k&&!st?'on':''} ${st?(it.cs?it.cs[k]:st):''}">${esc(it.in[k])}</button>`;let k=0,qh;
+  if(s.t==='f')qh=s.q.replace(/□/g,()=>k<it.ans.length?bx(k++):'□');else if(s.t==='c')qh=`${s.q} ＝ ${bx(0)}${s.u?' '+s.u:''}`;else qh=`${s.q}<div class="tans">答え ${bx(0)} ${s.u||''}</div>`;
+  body=`${s.t==='f'?fig:''}${s.t!=='f'?fig:''}<div class="tsent">${qh}</div><div class="fb" id="fb" style="justify-content:center"></div>
+  <div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button class="w" data-k="bs">消す</button><button data-k=".">.</button><button class="w" data-k="nx">次の□</button><button class="w" data-a="tcheck" style="grid-column:span 2;background:var(--forest);color:#fff">答え合わせ</button></div>`}
+ else{dir=s.t==='x'?TDIR.x:'正しい 答えを えらぼう';body=`${fig}<div class="tsent">${s.t==='c'?s.q+' ＝ ？':s.q}</div><div class="choices sm">${it.o.map((o,j)=>`<button data-tc="${j}">${o}${it.u?' '+it.u:''}</button>`).join('')}</div><div class="fb" id="fb"></div>`}
+ v.innerHTML=frame(`単元・${Q.name}`,Q.i,Q.items.length,`<div class="qcard tq"><div><span class="tag k">単元</span>${dir}${it.re?' <b style="color:var(--ng)">もう一回！</b>':''}</div>${body}</div>`)}
+function tRes(it,ok){const s=it.src;if(ok){Q.ok++;S.solved++;if(!it.re){Q.earn+=K[Q.t];Q.units++}}else if(!it.re)Q.items.push({...it,re:1,st:'',cs:null,f:0,in:it.mode==='n'?it.ans.map(()=>''):undefined,o:it.mode==='c'?shuf(it.o):undefined});
+ const ansH=it.mode==='n'?it.ans.join('、')+(s.u?' '+s.u:''):it.a+(it.u?' '+it.u:'');
+ $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?(it.re?'正解！ 覚えたね':'正解！ +'+K[Q.t]):'おしい！ 答えは '+ansH}${s.s?`<br><small style="font-size:15px">式：${s.s}</small>`:''}</span><button class="btn" data-a="next">${Q.i+1>=Q.items.length?'結果へ':'次へ'}</button>`;const nb=$('[data-a=next]');if(nb)nb.focus()}
+function answerT(j){if(Q.lock)return;const it=Q.items[Q.i];if(it.mode!=='c')return;Q.lock=true;const ok=it.o[j]===it.a;
+ document.querySelectorAll('.choices button').forEach((b,k)=>{if(it.o[k]===it.a)b.classList.add('ok');else if(k===j)b.classList.add('ng')});tRes(it,ok)}
+function tcheck(){const it=Q.items[Q.i];if(it.st||it.mode!=='n')return;const okA=it.in.map((x,i)=>x!==''&&Number(x)===Number(it.ans[i])),ok=okA.every(Boolean);it.st=ok?'ok':'ng';it.cs=ok?null:okA.map(x=>x?'ok':'ng');drawQ();tRes(it,ok);document.querySelectorAll('.pad button').forEach(b=>b.disabled=true)}
+function backCard(id,rate){const u=TU[id];if(!u)return '';
+ if(rate>=0.7){const nx=TANGEN.U.filter(x=>x.pre.includes(id)&&x.g>=u.g).slice(0,2);return rate>=0.9&&nx.length?`<div class="back" style="background:#eefbf3;border-color:#bfe8cf"><b>よくできたね！ この単元を 使う 単元にも 進めるよ</b>${nx.map(x=>`<button class="btn alt" data-s="tangen" data-l="${x.id}">▶ ${tuName(x.id)}</button>`).join('')}</div>`:''}
+ const pre=u.pre.filter(p=>TU[p]).sort((a,b)=>(tgRate(a)??-1)-(tgRate(b)??-1));if(!pre.length)return `<div class="back"><b>むずかしかったね。もう一回 やってみよう</b><p class="muted" style="margin:4px 0 0">まちがえた 問題は 「れい」を 見ながら ゆっくり やろう</p></div>`;
+ return `<div class="back"><b>むずかしかったね。前の 単元で 力を つけよう</b><p class="muted" style="margin:4px 0 0">この 単元の 前に 習う 単元だよ。できたら もう一回 この 単元に もどろう</p>
+ ${pre.map((p,i)=>`<button class="btn ${i?'alt':'gold'}" data-s="tangen" data-l="${p}">${i?'':'▶ つぎは これ！ '}${tuName(p)}${tgRate(p)!==null?`<small class="tgsum">正答率 ${tgRate(p)}%</small>`:''}</button>`).join('')}</div>`}
+function drawQ(){const v=$('#view');if(Q.kind==='tangen')return drawT(v);
  if(Q.kind==='kanji'){const it=Q.items[Q.i];let sent,opts,lead;
   if(it.kind==='y'){sent=esc(it.s).replace(/\[(.+?)\]/,'<u>$1</u>');lead='<span class="tag">読み</span>――線の漢字の読みを 選ぼう'}
   else{sent=esc(it.s).replace(/\[(.+?)\]/,'<span class="blank">$1</span>');lead='<span class="tag k">書き</span>――線を漢字にすると どれ？'}
@@ -1199,6 +1756,9 @@ function key(k){
  if(Q.kind==='sansu'){const it=Q.items[Q.i];if(it.kind!=='f'||it.st)return;const n=it.in.length;
   if(k==='bs')it.in[it.f]=it.in[it.f].slice(0,-1);else if(k==='nx')it.f=(it.f+1)%n;else if(k==='.'){if(!it.in[it.f].includes('.')&&it.in[it.f].length<5)it.in[it.f]+=it.in[it.f]===''?'0.':'.'}else if(it.in[it.f].length<5)it.in[it.f]+=k;
   return drawQ()}
+ if(Q.kind==='tangen'){const it=Q.items[Q.i];if(it.mode!=='n'||it.st)return;const n=it.in.length;
+  if(k==='bs')it.in[it.f]=it.in[it.f].slice(0,-1);else if(k==='nx')it.f=(it.f+1)%n;else if(k==='.'){if(!it.in[it.f].includes('.')&&it.in[it.f].length<7)it.in[it.f]+=it.in[it.f]===''?'0.':'.'}else if(it.in[it.f].length<7)it.in[it.f]+=k;
+  return drawQ()}
  if(Q.kind==='hissan'){const p=Q.items[Q.i];if(p.st)return;const g=p.sel.g,arr=p.c[g];
   if(k==='bs'){arr[p.sel.i]='';return drawQ()}if(!/^[0-9]$/.test(k))return;arr[p.sel.i]=k;
   if(g==='q'||g==='r'){if(p.sel.i+1<arr.length)p.sel.i++;else if(g==='q'&&p.c.r)p.sel={g:'r',i:0}}else if(p.sel.i>0)p.sel.i--;
@@ -1220,7 +1780,7 @@ function hcheck(){const p=Q.items[Q.i];if(p.st)return;const ok=Q.kind==='hissan'
  document.querySelectorAll('.pad button').forEach(b=>b.disabled=true)}
 function next(){Q.i++;Q.lock=false;if(Q.i>=Q.items.length)finish();else{drawQ();scrollTo(0,0)}}
 let studyStart=null,brkTimer=null,lastEnd=0;
-const QINFO={kanji:{how:'読みと書きの 4たく（4つから えらぶ）',sec:25},sansu:{how:'4たく（4つから えらぶ）',sec:30},anzan:{how:'頭で計算して 数字を入れる',sec:20},hissan:{how:'筆算のマスに 数字を入れる',sec:60},masu:{how:'マスに 答えを入れる',sec:5}};
+const QINFO={kanji:{how:'読みと書きの 4たく（4つから えらぶ）',sec:25},sansu:{how:'4たく（4つから えらぶ）',sec:30},anzan:{how:'頭で計算して 数字を入れる',sec:20},hissan:{how:'筆算のマスに 数字を入れる',sec:60},masu:{how:'マスに 答えを入れる',sec:5},tangen:{how:'4たく か 数字を入れる',sec:40}};
 function previewQ(kind,id,tp){$('#tabs').hidden=true;scrollTo(0,0);const N=kind==='masu'?(S.ease.few?15:25):kind==='hissan'?(S.ease.few?3:5):(S.ease.few?5:10);const inf=QINFO[kind],min=Math.max(1,Math.round(N*inf.sec/60));
  $('#view').innerHTML=`<div class="qcard center"><div style="font-size:44px">🗒️</div><h2>これから やること</h2>
  <ul class="hw" style="text-align:left;max-width:420px;margin:12px auto"><li><span>なに</span><b>${KN[kind]}：${tp.n}</b></li><li><span>数</span><b>${N}${kind==='masu'?'マス':'問'}</b></li><li><span>やり方</span><b>${inf.how}</b></li><li><span>時間</span><b>だいたい ${min}分</b></li></ul>
@@ -1260,23 +1820,27 @@ function checkBadges(){const nb=[];for(const b of BADGES)if(!S.badges[b.id]&&b.f
 function showBadges(nb){if(!nb.length)return;setTimeout(()=>{zoomCard(null,`<div class="medal big">🏅</div><h2>バッジ ゲット！</h2>${nb.map(b=>`<p>「${b.n}」<br><small class="muted">${b.d}</small></p>`).join('')}`);confetti()},1200)}
 function finish(){lastEnd=Date.now();const total=Q.kind==='masu'?Q.N:Q.items.filter(x=>!x.re).length,first=Q.kind==='masu'?Q.ok:Q.items.length-total;
  const pf=Q.kind==='masu'?Q.ok===Q.N:Q.items.length===total;
- let bonus=0;if((Q.kind==='kanji'||Q.kind==='sansu')&&pf){bonus=3;Q.earn+=3}
+ let bonus=0;if((Q.kind==='kanji'||Q.kind==='sansu'||Q.kind==='tangen')&&pf){bonus=3;Q.earn+=3}
+ let tgBack='';if(Q.kind==='tangen'){const r=S.tg[Q.topic]||{n:0,f:0,c:0};r.n+=total;r.f+=Q.units;r.c++;r.last=today();S.tg[Q.topic]=r;tgBack=backCard(Q.topic,total?Q.units/total:1)}
  const dd=today(),firstToday=!S.days[dd];
  const yen=Q.units*S.yen[Q.t];S.earned=(S.earned||0)+yen;S.allow=allowNow();
  recordDay(total,Q.kind==='masu'?Q.ok:Q.units);
  const st=streak();S.best=Math.max(S.best||0,st);const sb=firstToday?sbOf(st):0;Q.earn+=sb;
  if(pf)S.perf[Q.kind]=(S.perf[Q.kind]||0)+1;
- const oldC=S.coins;S.coins+=Q.earn;for(const set of ['am','pm'])S.hwset[set].forEach((h,i)=>{if(h&&h.k===Q.kind&&h.id===Q.topic)S.hw[set][i]=h.k+':'+h.id});const nb=checkBadges();save();head();const k=Q.kind,l=Q.topic;
+ const oldC=S.coins;S.coins+=Q.earn;for(const [set] of SETS)S.hwset[set].forEach((h,i)=>{if(h&&h.k===Q.kind&&h.id===Q.topic)S.hw[set][i]=h.k+':'+h.id});const nb=checkBadges();save();head();const k=Q.kind,l=Q.topic;
  const msg=Q.kind==='masu'?`${Q.ok}/${Q.N} 正解${S.ease.noTime?'':`・${Q.time}秒`}`:Q.items.length===total?'全問 一発で 正解！':`まちがえた ${first}問も、最後に やり直したね`;
  const stLine=sb?`<p class="notice" style="justify-content:center">🔥 ${st}日 つづけて勉強！ ボーナス +${sb}枚</p>`:firstToday&&st>=2?`<p>🔥 今日で ${st}日 つづいているよ（次のボーナスは ${nextMs(st)}日目）</p>`:'';
  $('#view').innerHTML=`<div class="qcard center"><h2>おつかれさま！</h2><div class="row" style="justify-content:center;gap:12px"><span class="cn" style="width:44px;height:44px"></span><span class="big">+${Q.earn}</span></div>
- <p style="font-size:22px;font-weight:900">おこづかい +${yen}円（今 ${S.allow}円）</p><p>${msg}${bonus?'<br><b>パーフェクトボーナス +3枚！</b>':''}</p>${stLine}${breakCard()}<div style="max-width:320px;margin:0 auto">${trainSVG(S.train)}</div>
+ <p style="font-size:22px;font-weight:900">おこづかい +${yen}円（今 ${S.allow}円）</p><p>${msg}${bonus?'<br><b>パーフェクトボーナス +3枚！</b>':''}</p>${stLine}${tgBack}${breakCard()}<div style="max-width:320px;margin:0 auto">${trainSVG(S.train)}</div>
  <div class="row" style="justify-content:center"><button class="btn alt" data-s="${k}" data-l="${l}">もう一回</button><button class="btn" data-go="home">お世話しに行く</button></div></div>`;Q=null;flyCoins($('.qcard .big'),oldC,S.coins);if(pf)confetti();showBadges(nb)}
 
 /* ---------- 操作 ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.v)return go(d.v);if(d.go)return go(d.go);
  if(d.s)return startQ(d.s,d.l,d.ok);
+ if(d.tc!==undefined)return answerT(+d.tc);
+ if(d.tb!==undefined&&Q&&Q.kind==='tangen'&&!Q.items[Q.i].st){Q.items[Q.i].f=+d.tb;return drawQ()}
+ if(d.tgg){tgG=+d.tgg;return render()}
  if(d.c!==undefined)return answerK(+d.c);
  if(d.k!==undefined)return key(d.k);
  if(d.m!==undefined&&Q&&!Q.done){Q.sel=+d.m;return drawQ()}
@@ -1302,6 +1866,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='mcheck')return mcheck();
  if(a==='hcheck')return hcheck();
  if(a==='fcheck')return fcheck();
+ if(a==='tcheck')return tcheck();
  if(a==='finish')return finish();
  if(a==='copy'){S.lastBk=today();save();const ta=$('#bk');try{navigator.clipboard.writeText(ta.value).then(()=>toast('コピーしたよ'),()=>{ta.select();toast('選んだので コピーしてね')})}catch(err){ta.select()}return}
  if(a==='load'){if(!unlocked)return;try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));const pk=S.pin;S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.pin=pk;migrate();fixState();saveCfg();toast('読みこんだよ');render()}catch(err){toast('コードが ちがうみたい')}return}
@@ -1328,7 +1893,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(a==='bkGo'){go('zukan');const el=$('#parent');if(el)el.scrollIntoView({behavior:MO()?'auto':'smooth'});return}
  if(a==='pay'){if(!unlocked)return;if(!payArm){payArm=true;return render()}payArm=false;S.paid=(S.paid||0)+allowNow();saveCfg();toast('わたした分を 記録したよ');return render()}
  if(a==='coin5'){if(!unlocked)return;S.coins+=5;save();toast('コインを5枚 あげたよ');return render()}
- if(a==='reset'){if(!unlocked)return;if(!resetArm){resetArm=true;return render()}resetArm=false;const pk=S.pin;S=JSON.parse(JSON.stringify(DEF));S.pin=pk;S.hwset=JSON.parse(JSON.stringify(DEFHW));S.login=today();S.hw={d:today(),am:[],pm:[],got:{}};S.lastFeed=today();saveCfg();toast('リセットしたよ');return go('home')}
+ if(a==='reset'){if(!unlocked)return;if(!resetArm){resetArm=true;return render()}resetArm=false;const pk=S.pin;S=JSON.parse(JSON.stringify(DEF));S.pin=pk;S.hwset=JSON.parse(JSON.stringify(DEFHW));S.login=today();S.hw={d:today(),am:[],pm:[],tg:[],got:{}};S.lastFeed=today();saveCfg();toast('リセットしたよ');return go('home')}
 });
 document.addEventListener('change',e=>{const hi=e.target.dataset&&e.target.dataset.hw;if(hi!==undefined){if(!unlocked)return;const v=e.target.value,[set,ix]=hi.split(':');S.hwset[set][+ix]=v?{k:v.split(':')[0],id:v.split(':')[1]}:null;S.hw[set][+ix]=0;saveCfg();toast('宿題を変えたよ');return render()}const y=e.target.dataset&&e.target.dataset.yen;if(y!==undefined){if(!unlocked)return;S.yen[+y]=Math.max(0,Math.min(1000,Math.floor(+e.target.value||0)));saveCfg();toast('金額を 保存したよ');return render()}const ez=e.target.dataset&&e.target.dataset.ease;if(ez!==undefined){if(!unlocked)return;S.ease[ez]=ez==='brk'?+e.target.value:(e.target.checked?1:0);saveCfg();toast('設定を 変えたよ');return render()}if(e.target.id==='shopLock'){if(!unlocked)return;S.shopLock=e.target.checked?1:0;saveCfg();toast(S.shopLock?'宿題が終わるまで お店は お休み':'お店は いつでも 使えます');return render()}if(e.target.id==='nm'){S.name=e.target.value.trim()||'カブ太';save();head()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='password'){const b=e.target.parentElement.querySelector('button');if(b)b.click();return}if(!Q||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(/^[0-9]$/.test(e.key))key(e.key);if(e.key==='.')key('.');if(e.key==='Backspace')key('bs');
